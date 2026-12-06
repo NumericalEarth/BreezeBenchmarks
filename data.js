@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796522742795,
+  "lastUpdate": 1796522745433,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -72599,6 +72599,192 @@ window.BENCHMARK_DATA = {
           {
             "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/xla",
             "value": 0.015077,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8a807d93ec776b8333075f2f8cf969059def1fe0",
+          "message": "Run the compressible AtmosphereModel on Yin-Yang and multi-region grids (#1103)\n\n* Read geographic coordinates for radiation and the filtered surface state on latitude-longitude grids\n\nOn a LatitudeLongitudeGrid, xnode and ynode are distances in meters, so the gray-optics\nlatitude and the clear-sky longitude handed to RRTMGP were wrong. Read λnode and φnode instead,\nkeeping x and y as longitude and latitude on rectilinear grids. FilteredSurfaceVelocities with a\nreference height now indexes column (i, j) directly instead of locating it by xnode and ynode.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Require Oceananigans 0.114.1\n\nOceananigans 0.114.1 carries the YinYangGrid (CliMA/Oceananigans.jl#6271):\nits halo interpolation, owned weights, reductions, remapping and conservation\nfixer. Require it in every project of the workspace.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Add held_suarez_forcings\n\nheld_suarez_forcings returns the forcing of Held and Suarez (1994) as the\nNamedTuple (; ρu, ρv, ρE), like geostrophic_forcings, to pass as `forcing`\nto AtmosphereModel alone or merged with other forcings: Rayleigh friction\nbelow σ = 0.7 and Newtonian relaxation of the temperature toward a zonally\nsymmetric radiative equilibrium. Its ten parameters, which default to the\nvalues of the paper, live in an immutable HeldSuarezParameters, and the\nforcing throws on a grid without latitude. The forcing context gains the\ndynamics pressure and the thermodynamic constants, which the forcing reads.\nThe notation of the forcing is scoped to its own docs section.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Run the compressible AtmosphereModel on multi-region and Yin-Yang grids\n\nEvery kernel launch runs region by region under @apply_regionally, applied\nat one level, and every halo fill acts on the whole multi-region field, with\nthe horizontal momentum (ρu, ρv) filled as a vector pair so that connected\ngrids can rotate it. Containers that hold fields declare @regional, which\nderives their getregion methods. The acoustic substep loop builds a column\nsolver per region, refills the halos between its regional column steps and\ncloses only physical walls. A LatitudeLongitudeGrid split by XPartition or\nYPartition reproduces the single grid bit for bit.\n\nThe reference state lives on a single column that every region reads: the\nglobal grid of a partitioned grid, or a one-column grid on a YinYangGrid,\nwhose panels overlap. HydrostaticallyBalancedDensity anchors at it, and\nset_to_mean! combines every region, counting each point of a Yin-Yang grid\nonce.\n\nset!(model; u, v) and set!(model; ρu, ρv) take geographic components on\nevery grid with rotated intrinsic coordinates, a single\nRotatedLatitudeLongitudeGrid included, and rotate them into the grid's\nbasis, as Oceananigans does; intrinsic_velocities = true opts out.\nAnelasticDynamics, PrescribedDynamics and SubsidenceForcing are refused on\nmulti-region grids, and so is an ImmersedBoundaryGrid built on one. The\ntests include a NaN on one Yin-Yang panel, which the default NaN checker\nmust see. The moist multi-region comparison allows, on the CPU in Float64,\nthe amplified rounding of its momentum: the moisture tendency of the\ncolumns beside the partition differs from the single grid by a few ulps\nfrom the second stage of the first step on, and the acoustic substeps\namplify it; the densities stay at rounding. TODOs mark what belongs in\nOceananigans.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Conserve mass across the panels of a Yin-Yang grid\n\nEach panel of a YinYangGrid steps all of its cells with its own fluxes and\ninterpolates its halos from the other panel, so the panels disagree on the\nflux through the dividing curve and the owned content of every density\ndrifts. AtmosphereModel(grid; mass_fixer) defaults to Breeze's\nYinYangMassFixer() on a YinYangGrid and to nothing elsewhere, by Breeze's\nown default_mass_fixer rule, and materializes it into a\nCompressibleYinYangMassFixer. After every stage whose state is\nkept, the fixer evaluates the spurious mass, Δt Σ F Δw over the faces where\nthe owned weight jumps, from the fluxes of the tendencies and the acoustic\nloop, and removes it. Every density is scaled by the factor that removes the\ndry mass, which keeps the mixing ratios, and the rest of each scalar's\nspurious mass is removed in proportion to its positive value, which keeps it\nnon-negative. Momentum is not scaled.\n\nThe seam faces and the kernel that sums F Δw over the column of each face\nare those of Oceananigans' YinYangConservationFixer, the volume and tracer\nfixer of a HydrostaticFreeSurfaceModel, whose budget layout the fixer\nshares; add_conservation_fixer! refuses an AtmosphereModel with a pointer\nto the mass fixer. The face fluxes of a bounds-preserving WENO scheme are\nformed in Breeze from the limited reconstructions, as Oceananigans forms\nits flux divergence, with a TODO to expose them there.\n\nThe budgets of both panels form one (row, quantity, density, panel) array on\nthe device, with a view per panel for the regional kernels. One sum! reduces\nit and one work item computes the coefficients, so a correction needs no\nhost transfer. SSPRungeKutta3 corrects after every stage and\nAcousticRungeKutta3 after its third. The part of a correction that rounding\nwithholds is carried on the device and removed with the next one; set!\ndiscards it and checkpoints save it, so a restart is bitwise identical.\nCheckpoints written before the fixer existed still restore. The fixer is\nmaterialized after the dynamics, so a dynamics refused on a Yin-Yang grid\nreports its own error, with or without a fixer.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Add a Held–Suarez example on the Yin-Yang grid\n\nThe example runs the dry general circulation of Held and Suarez (1994) for\n300 days on a 2° Yin-Yang grid in Float32 on the GPU, with the triad\nCoriolis scheme of Arakawa and Lamb (1981) and the default mass fixer. It\nstarts from a hydrostatically balanced density, averages the zonal means\nover the last 100 days, looks for an imprint of the grid in the time-mean\nclimate, and checks the mass budget. The compressible-dynamics docs\nrecommend SphericalCoriolis(scheme = TriadScheme()) on Yin-Yang grids: the\ntriads weight the Coriolis parameter isotropically, which reduces the\nimprint of the seams on a balanced flow.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Refuse non-acoustic time steppers with split-explicit compressible dynamics\n\nThe slow tendencies of SplitExplicitTimeDiscretization omit the vertical\npressure gradient and the buoyancy, which only the acoustic substeps of\nAcousticRungeKutta3 integrate. AtmosphereModel accepted, for example,\ntimestepper = :SSPRungeKutta3 with it and silently dropped them. A\nvalidate_timestepper hook now refuses every other stepper name for that\ndynamics with an ArgumentError.\n\nTest that Breeze's time stepper names build Breeze's steppers and that\nthe guard refuses the non-acoustic steppers.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Run the baroclinic wave example on the Yin-Yang grid\n\nThe DCMIP2016 dry baroclinic wave now covers the whole sphere on a 1°\nYinYangGrid instead of a LatitudeLongitudeGrid capped at ±75°. The Coriolis\nforce uses the triad scheme, the time step is a fixed 12 minutes, and the\nsurface θ, surface ζ and 2.9 km w slices are remapped to a latitude-longitude\ngrid for the globe views.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Skip the moist multi-region test on Julia 1.11 for x86_64\n\nOn Julia 1.11 for x86_64, compiling the moist multi-region model (TKE closure,\nsaturation adjustment, Held–Suarez forcing, acoustic RK3) takes about 40 minutes\nin LLVM's x86 instruction scheduler and overflows the stack of the CI test worker\n(StackOverflowError with an empty Julia backtrace on the min and 1.11 GPU jobs).\nJulia 1.11 on aarch64 and Julia 1.12 and 1.13 compile it in a minute or two.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Address the review of the Yin-Yang AtmosphereModel\n\nMove the conservation fixer into multi_region_atmosphere_model.jl, without\na module of its own, and its acoustic divergences into TimeSteppers. Compute\nits budgets with Integral, which weights the cells of a Yin-Yang grid by the\nfractions their panels own, instead of hand-written column integrals.\n\nName fill_horizontal_velocity_halos! as in Oceananigans, and make the surface\npressure of the hydrostatic column solve explicit.\n\nSupport SubsidenceForcing on a YinYangGrid. A partitioned MultiRegionGrid is\nstill refused, because it cannot fill the halos of a horizontal average.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Regional set!(T) and closure-field launches; refill fixer halos; rename MassFixer to ConservationFixer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Address review nits: ConservationFixer docstring and constructor, drop the duplicate add_conservation_fixer!, rename kernel_surface_pressure, import order\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Plot the baroclinic wave with the Makie extension's spherical surface!\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Drop the triad Coriolis scheme from the Yin-Yang examples, docs and tests: the default scheme balances the rotating flow as well\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Rename horizontal_∇_dot_Jᶜ to ∇ʰ_dot_Jᶜ\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Copy fields with set!, which copies halos for fields of the same shape, instead of copy_parent!\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Revert \"Copy fields with set!, which copies halos for fields of the same shape, instead of copy_parent!\"\n\nThis reverts commit 7a8eec5b95a24f31b184a05e27cbeca5011fe330.\n\n* Point copy_parent! at its Oceananigans replacement\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Clip negative Yin-Yang halo diffusivities of TKEBasedTurbulenceClosure\n\nThe Yin-Yang halo fill interpolates Kᵘ, Kᶜ, Kᵉ from the other panel with\n4x4 Lagrange stencils, which overshoot below zero next to sharp jumps in\nthe diffusivity. A negative halo Kᵘ beside the panel edge made the\nvertical viscosity of the edge u-face anti-diffusive and its shear\nproduction negative: a 2Δz oscillation in u and runaway negative TKE in\nthe edge column, then NaN (1° global run, step 9).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Test UpperSponge in the acoustic substepper on a Yin-Yang grid\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* TEMPORARY: print stack on StackOverflowError in Yin-Yang TKE test (CI diagnosis)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* TEMPORARY: trace compilation when the Yin-Yang TKE test overflows (CI diagnosis)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Shrink the acoustic substep's stack frame on multi-region grids\n\nPass the regional substep launches a view of the model's fields rather than the\nmodel, so getregion no longer rebuilds the whole model per region on every substep,\nand keep the stage-level calls in acoustic_rk3_substep! out of line. On a YinYangGrid\nthis cuts the stack a compiled step needs by about a third and the step time by 40%.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Revert \"TEMPORARY: trace compilation when the Yin-Yang TKE test overflows (CI diagnosis)\"\n\nThis reverts commit e1a358fd1c830ac5b01e2d16719d4c8d71863e0e.\n\n* Revert \"TEMPORARY: print stack on StackOverflowError in Yin-Yang TKE test (CI diagnosis)\"\n\nThis reverts commit 3eb083ffba89e78630f44ed1ce6dcce9814f3d1e.\n\n* Divide the momentum by the density at the faces between Yin-Yang panels\n\nThe east and north faces of a Yin-Yang panel, at Nx + 1 and Ny + 1, are halo nodes. The halo\nfill of the velocities interpolated u and v there from the velocities of the other panel,\nwhile the dry density is carried through those faces by the momentum, whose halo fill\ninterpolates ρu and ρv. The interpolant of a quotient is not the quotient of the interpolants,\nso the mass flux ℑ(ρ) u that carries the potential temperature, the moisture and the tracers\ndiffered from the ρu of the continuity equation at those faces (by 1e-4 of the momentum on a\n48 × 16 panel), and a uniform mass fraction gained a tendency in the cells beside them.\n\n- compute_velocities! recomputes u and v at those faces from the halo-filled momentum and\n  density after the halo fill of the velocities (compute_seam_face_velocities!).\n- The time-averaged velocities of the acoustic loop, which transport the moisture and the\n  tracers, had the same defect through their own halo fill. The loop moves the density with the\n  halo-filled momentum perturbation of every substep and halo fills are linear, so the velocity\n  at those faces is the stage-entry momentum plus the halo fill of the accumulated perturbation,\n  over the stage-entry density. It is computed before the accumulation is normalized, kept in\n  one layer of faces per panel edge (AcousticSubstepper.seam_face_velocities, `nothing` on other\n  grids) and written back after the halo fill.\n\nOther grids take the no-op methods. test/yin_yang_seam_fluxes.jl checks, in Float32 and\nFloat64 and with split-explicit and explicit time stepping, that ℑ(ρ) u = ρu at those faces\nfor both sets of velocities, that a uniform potential temperature and a uniform tracer have\nno tendency, and that they stay uniform over five steps.\n\nReported with a diagnosis and a first patch for model.velocities at\nhttps://npizzo.github.io/jupiter-ffr-breeze/gallery/spherical-grid-investigation-2026-11-30/\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Take several owned integrals of a Yin-Yang grid with one kernel per panel\n\nowned_integral reduces one integrand per call, panel by panel, and its value is read on the\nhost. OwnedIntegrals evaluates the integrands of a correction together, in one kernel per panel\nand one reduction accumulated in Float64, and leaves the sums on the device, where the kernels\nof a correction can read them.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Raise the docs build timeout to 150 minutes\n\nBuilding all examples, including the Held-Suarez Yin-Yang example, ran\npast the 110-minute step limit. The job limit rises with it, keeping the\n10 minutes of headroom it had over the build step.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Update src/AtmosphereModels/owned_integrals.jl\n\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>\n\n* Write out the vertical integral in the baroclinic wave's zonal wind\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Update src/Advection.jl\n\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>\n\n* Update src/Advection.jl\n\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>\n\n* Drop OwnedIntegrals from the Yin-Yang support\n\nNothing in src uses OwnedIntegrals yet: ConservationFixer still takes its\nowned integrals with Integral. It comes back, in the precision of the grid,\nwith the change that switches ConservationFixer over to it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Move the Held-Suarez forcing into its example\n\nThe forcing belongs to one case, so the example defines it with discrete\nforcings on the momentum and a TemperatureForcing for the relaxation,\ninstead of Breeze exporting held_suarez_forcings. TemperatureForcing holds\nfields, so it now declares @regional and works on multi-region grids; the\nmulti-region and Yin-Yang tests that used the Held-Suarez forcing use it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Rename horizontal flux divergences to div_xy_ρUc and div_xy_ρUθ\n\nFollows the div_xy naming of Oceananigans' div_xyᶜᶜᶜ.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Expose compressible pressure and density to forcings\n\nCompressibleDynamics adds p and ρ to fields(model) through\ndynamics_auxiliary_fields, so discrete forcings read them by name.\nAnelastic dynamics adds nothing: its dimension-reduced reference\nprofiles would make the positional field lookup non-concrete on GPU.\nThe Held-Suarez example reads fields.p instead of recomputing ρᵈRᵈT.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Bound the Yin-Yang halo interpolation of TKE diffusivities\n\nfill_bounded_halo_regions! fills halos like fill_halo_regions!, then\nclamps each value interpolated across a Yin-Yang seam to the range of\nits wet donors. The TKE closure uses it for Kᵘ, Kᶜ and Kᵉ instead of\nclipping negative halo values, which handled only the lower bound.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Add the multi-region and Yin-Yang tests to the CI test groups\n\nMain's test_groups.jl requires every test file to be in exactly one group.\nThe five files are spread by their CI times (ubuntu, Julia 1.13.2) so the\ngroups stay balanced.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compare a field that is zero but for rounding to an absolute tolerance\n\nIn the open-boundary test ρv is zero but for rounding, which differs between\nthe kernels the GPU compiles for each region, so it cannot agree to a relative\ntolerance. It now agrees to the rounding of the momentum.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Give each GPU test job 6 GiB on Julia 1.13 so earlyoom does not end the run\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Navid C. Constantinou <navidcy@users.noreply.github.com>",
+          "timestamp": "2026-12-06T12:15:01+11:00",
+          "tree_id": "58843f4a4e7f23c359ed5161e57d0ec9cd14b7da",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/8a807d93ec776b8333075f2f8cf969059def1fe0"
+        },
+        "date": 1796522744826,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/tracing",
+            "value": 650.428895,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/mlir",
+            "value": 144.55744,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/xla",
+            "value": 224.401257,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/tracing",
+            "value": 3.442024,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/mlir",
+            "value": 188.3623,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/xla",
+            "value": 229.706319,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 24.556194,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 1.298667,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 2.461026,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 22.242896,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 4.805026,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 3.0171,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 1.624532,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 2.994389,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.091642,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 19.748985,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.897165,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 0.962886,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 5.869871,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.413,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.016221,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/tracing",
+            "value": 1.224122,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.76038,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/xla",
+            "value": 1.050021,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/tracing",
+            "value": 0.684244,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.58497,
+            "unit": "s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.018843,
             "unit": "s",
             "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.310, Reactant_jll v0.0.448+2"
           }
