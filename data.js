@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796649129035,
+  "lastUpdate": 1796685515644,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -60747,6 +60747,348 @@ window.BENCHMARK_DATA = {
           {
             "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/BF16 reactant raise=false",
             "value": 4399125063.388853,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "danielkytezable@gmail.com",
+            "name": "dkytezab",
+            "username": "dkytezab"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3738b2b63b882f194fb0fbf672437f69f39b8abd",
+          "message": "SubsidenceForcing: leave the horizontal average for the first state update to compute (#1298)\n\nMaterializing the forcing built the average with `Field(Average(...))`, which computes it\nduring model construction. On `ReactantState` that eager reduction indexes the array element by\nelement and errors, so a model with a SubsidenceForcing could not be built there.\n`compute_forcing!` already computes the average at every state update.\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2026-12-07T14:31:33-08:00",
+          "tree_id": "6a7f0206df2cfdf1367f45276af1a90300aadf4c",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/3738b2b63b882f194fb0fbf672437f69f39b8abd"
+        },
+        "date": 1796685515242,
+        "tool": "customBiggerIsBetter",
+        "benches": [
+          {
+            "name": "CBL; Dynamics: anelastic; Grid: 512x512x256 [Float32]/Advection: WENO5/NVIDIA L4/MixedPhaseEquilibrium",
+            "value": 152339349.22740573,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Grid: 512x512x256 [Float32]/Advection: WENO5/NVIDIA L4/1M_MixedEquilibrium",
+            "value": 83314747.05999608,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Grid: 512x512x256 [Float32]/Advection: WENO5/NVIDIA L4/1M_MixedNonEquilibrium",
+            "value": 63335430.0950738,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO5 [256, 256, 128]",
+            "value": 160920552.57789925,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128",
+            "value": 160920552.57789925,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Grid: 512x512x256 [Float32]/Advection: WENO5/NVIDIA L4/nothing",
+            "value": 165300543.9716369,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO5 [512, 512, 256]",
+            "value": 165300543.9716369,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/512x512x256",
+            "value": 165300543.9716369,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO5 [768, 768, 256]",
+            "value": 152107190.08871582,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/768x768x256",
+            "value": 152107190.08871582,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO9 [256, 256, 128]",
+            "value": 140034585.73079073,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO9/NVIDIA L4/256x256x128",
+            "value": 140034585.73079073,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO9 [512, 512, 256]",
+            "value": 131081633.59034869,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO9/NVIDIA L4/512x512x256",
+            "value": 131081633.59034869,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Compare advections/NVIDIA L4/WENO9 [768, 768, 256]",
+            "value": 117757954.99405447,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: anelastic; Microphysics: nothing [Float32]/Advection: WENO9/NVIDIA L4/768x768x256",
+            "value": 117757954.99405447,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; LatitudeLongitudeGrid; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Compare backends/NVIDIA L4/vanilla 128x128x32",
+            "value": 52670041.49670241,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; LatitudeLongitudeGrid; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Compare backends/NVIDIA L4/reactant 128x128x32",
+            "value": 23895419.873307075,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; LatitudeLongitudeGrid; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Compare backends/NVIDIA L4/vanilla 256x256x128",
+            "value": 31053392.18758961,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; LatitudeLongitudeGrid; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Compare backends/NVIDIA L4/reactant 256x256x128",
+            "value": 15451832.778210323,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; AD; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 binomial_2",
+            "value": 1768679.4137779768,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; AD; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 binomial_8",
+            "value": 2625879.4494507657,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/512x512x256",
+            "value": 32178884.10353781,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendencyAD; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 reactant raise=true",
+            "value": 85045941.65504804,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendencyAD; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 reactant raise=true",
+            "value": 51256541.120543204,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendencyAD; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 reactant raise=true",
+            "value": 34414155.41812589,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 vanilla",
+            "value": 1502013799.891941,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 reactant raise=true",
+            "value": 685017064.573286,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 reactant raise=false",
+            "value": 1492510853.635472,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 vanilla",
+            "value": 1368079895.954448,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 reactant raise=true",
+            "value": 380477391.03954506,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 reactant raise=false",
+            "value": 1279383890.4482644,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 vanilla",
+            "value": 1076523174.9193041,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 reactant raise=true",
+            "value": 35460513.462807864,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ModelTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 reactant raise=false",
+            "value": 987652995.3516093,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 vanilla",
+            "value": 9911003486.152218,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 reactant raise=true",
+            "value": 2801762296.9846497,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/F32 reactant raise=false",
+            "value": 10571921157.433079,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/BF16 vanilla",
+            "value": 10328101410.929718,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/BF16 reactant raise=true",
+            "value": 8505507697.798543,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO5/NVIDIA L4/BF16 reactant raise=false",
+            "value": 9980437950.993748,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 vanilla",
+            "value": 7238141214.842262,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 reactant raise=true",
+            "value": 1671245856.5550206,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/F32 reactant raise=false",
+            "value": 7338100245.110475,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/BF16 vanilla",
+            "value": 6841884455.19789,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/BF16 reactant raise=true",
+            "value": 5186509128.905211,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO7/NVIDIA L4/BF16 reactant raise=false",
+            "value": 6462937110.3488865,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 vanilla",
+            "value": 5291517771.052297,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 reactant raise=true",
+            "value": 861176642.5743579,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/F32 reactant raise=false",
+            "value": 5526430802.414114,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/BF16 vanilla",
+            "value": 4451385957.354552,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/BF16 reactant raise=true",
+            "value": 310664918.8031942,
+            "unit": "points/s",
+            "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
+          },
+          {
+            "name": "ScalarTendency; Grid: 256x256x128/Advection: WENO9/NVIDIA L4/BF16 reactant raise=false",
+            "value": 4415609955.352303,
             "unit": "points/s",
             "extra": "Oceananigans v0.119.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.311, Reactant_jll v0.0.450+0"
           }
