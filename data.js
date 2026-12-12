@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797097807141,
+  "lastUpdate": 1797097809665,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -85196,6 +85196,130 @@ window.BENCHMARK_DATA = {
           {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.941852927207947,
+            "unit": "ms/step"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0561a0012d8da724feb089d233dd62dce349e543",
+          "message": "Make the Kessler scheme conserve water and θˡⁱ on any vertical grid (#1030)\n\n* Make the Kessler scheme conserve water and θˡⁱ on any vertical grid\n\nThree coupled defects of the DCMIP2016 Kessler kernel, found by the SCM\ncalibration audits, are fixed together because they share the same\nbookkeeping:\n\n1. Sedimentation geometry: the upwind rain-flux divergence divided by the\n   distance between cell centers (and a half cell at the top) instead of the\n   finite-volume cell thickness, so the column rain budget did not close on\n   stretched grids (every junction cell) and the top cell lost rain at twice\n   the correct rate. Fluxes ρqʳ𝕎ʳ are now divided by Δzᶜᶜᶜ, with zero inflow\n   at the top and the CFL bound on every cell's thickness.\n\n2. Density basis: on the anelastic core the kernel moved ρᵣ rʳ 𝕎ʳ in mixing\n   ratio space at fixed total density and converted back with the changed rᵗ,\n   rescaling vapor and cloud in every cell rain passed through and reporting\n   a surface flux that was not the rain removed. Sedimentation now updates the\n   prognostic partial density ρqʳ directly; the Kessler processes act on\n   dry-air mixing ratios with ρᵈ = ρᵣ - ρᵗ (anelastic) or the prognostic ρᵈ\n   (compressible), so the prognostic water budget closes to the substep-mean\n   surface flux exactly.\n\n3. Phase-change thermodynamics: T was incremented by ℒˡᵣ Δrˡ / cᵖᵈ and θˡⁱ\n   re-derived from it, a percent-level inconsistency with the formulation's\n   own θˡⁱ ↔ T relation that acted as a net θˡⁱ sink. Sedimentation is now\n   applied at fixed T and phase change at fixed θˡⁱ, with the DCMIP single\n   Newton step linearized by ∂T/∂rˡ at fixed invariant\n   (`phase_change_temperature_slope`), matching `SaturationAdjustment`. The\n   static-energy formulation is rejected with a clear error; the parcel path\n   uses the same slope for its own invariant.\n\nTests: a new `dcmip2016_kessler_conservation.jl` (budgets on uniform,\njunction and geometric grids, top cell, vapor untouched by sedimentation,\nall-process water closure, θˡⁱ conservation for condensation, cloud and rain\nevaporation across 1000-470 hPa, finite-difference check of the slope,\nFloat32 and Float64), and the column reference implementation in\n`dcmip2016_kessler.jl` rewritten to the documented algorithm on a stretched\ngrid, with a compressible water-budget check.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Document negative-input clipping and fix two test-side issues in the Kessler tests\n\n- The constructor docstring now states that negative water partial densities are\n  clipped to zero on entry (unchanged behaviour), that clipping creates the clipped\n  mass, and that the closure holds for non-negative inputs only. A new test pins the\n  water created by clipping to exactly the clipped mass.\n- The conservation tests read the model temperature after `set!`; `update_state!`\n  diagnoses it from the scheme's diagnostic mass fractions, which it refreshes only\n  after reading them, so the helper now runs two passes before recording the\n  pre-step temperature (this is what made the latent-heating-sign checks fail on CI).\n- The reference-comparison test places rain in the bottom cell as well, so the\n  surface flux it asserts on is actually exercised within one 10 s step.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Keep the legacy Fortran translation as an independent Kessler reference; retune the clipping test\n\n- `test/dcmip2016_kessler.jl`: the DCMIP2016 Fortran translation that the previous\n  \"Julia vs Fortran\" test used is restored verbatim as `dcmip2016_fortran_kessler!`\n  (documented as the legacy algorithm, not the current one), together with its\n  per-cell adjustment block `legacy_kessler_adjustment`. Two new test sets compare the\n  current kernel with it only where the physics is unchanged: the process formulas\n  (autoconversion, accretion, single-step saturation adjustment, rain evaporation)\n  agree to 1e-14 when the current step is given the legacy latent-heating slope\n  ℒ/cᵖᵈ, and the sedimentation of dry-air-carried rain on a uniform grid away from\n  the top cell (compressible core, dry column, evaporation off) gives identical rain,\n  θˡⁱ and surface flux. Whole-column equality is not claimed where the geometry,\n  density basis or temperature update were deliberately corrected; those are\n  covered by `kessler_column_reference!` and the conservation tests.\n- `test/dcmip2016_kessler_conservation.jl`: the negative-input clipping test uses a\n  dry raining column and a tolerance scaled by the inventory round-off, so the\n  created mass is resolvable at Float32 (the previous relative tolerance on the\n  created mass itself failed by 1e-4 on CI).\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Drop two docstring cross-references to undocumented state structs\n\nDocumenter cannot resolve `@ref` links to `LiquidIcePotentialTemperatureState` and\n`StaticEnergyState`, which have no docstrings, so the docs build failed; refer to them\nas plain code instead.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Pin the bounded departure from the legacy Kessler algorithm; restore the clipped-relative bound\n\n- `test/dcmip2016_kessler.jl`: a new test set measures, on the former \"Physical\n  fidelity\" column (anelastic, uniform 100 m, all processes, one 10 s step), how far\n  the corrected kernel departs from the legacy Fortran translation where the physics\n  was deliberately corrected, and bounds it: vapor < 2e-3, cloud < 3e-2, rain < 1e-1\n  of the species maxima; θˡⁱ by less than 2 % of the step's latent heating (measured\n  0.56 %) and by more than 1e-3 K (so the deliberate departure cannot silently\n  vanish); the legacy convention's water residual is nonzero while the current one is\n  at round-off.\n- `test/dcmip2016_kessler_conservation.jl`: the clipping test keeps the dry raining\n  fixture but returns to the bound relative to the created mass\n  (`≈ clipped rtol=budget_rtol(FT)`), which the dry fixture satisfies with margin\n  (independent measurement: Float32 error 9.3e-9 against a 1e-6 bound); the injected\n  negatives are doubled and the signal-to-round-off margin\n  `clipped / (eps(FT) W₀ Nz) ≥ 1000` is asserted explicitly.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Adapt the Kessler scheme to main's flux and static-energy conventions\n\n- Use bottom_precipitation_flux, the name main gives the surface precipitation diagnostic.\n- The StaticEnergyState phase-change slope follows main's absolute-zero latent-heat\n  intercept: T = (s - g z + ℒˡ₀ qˡ) / cᵖᵐ gives ∂T/∂qˡ = ℒˡ(T) / cᵖᵐ.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Reject Kessler with static energy at construction; limit each cell's rain outflow to its content\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Allow Kessler with static energy on parcel dynamics\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Qualify the exponent cross-references in the Kessler docstring\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Fable 5.1 <noreply@anthropic.com>",
+          "timestamp": "2026-12-12T09:01:11-08:00",
+          "tree_id": "c0fc39a9d0fa6c9cd2c3c84fa8f5999cdb1e152a",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/0561a0012d8da724feb089d233dd62dce349e543"
+        },
+        "date": 1797097809298,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 1.7071902751922607,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 0.9942322969436646,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 0.7940828800201416,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 0.7427424192428589,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 0.741073489189148,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_predictors_",
+            "value": 0.7066190242767334,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 0.585976243019104,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_bottom_and_top_halo_",
+            "value": 0.24599134922027588,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_south_and_north_halo_",
+            "value": 0.21231472492218018,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__recover_full_state_",
+            "value": 0.1952826976776123,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 53.93502414226532,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 35.65290570259094,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 35.438141226768494,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 27.524682879447937,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 22.27022349834442,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 11.406198143959045,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 8.22623074054718,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__recover_full_state_",
+            "value": 7.939183712005615,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__compute_velocities_",
+            "value": 6.424567103385925,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
+            "value": 5.935952067375183,
             "unit": "ms/step"
           }
         ]
