@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797188094167,
+  "lastUpdate": 1797188096872,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -86500,6 +86500,130 @@ window.BENCHMARK_DATA = {
           {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.945077538490295,
+            "unit": "ms/step"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eliot@aeolus.earth",
+            "name": "Eliot Quon",
+            "username": "ewquon"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "28ba280d5a4cc0731611a314adba14a6dfee06f9",
+          "message": "Remove redundant ρᵈ/ρθ halo fills that dropped the boundary-condition args (#953)\n\n* Thread boundary-condition args through the auxiliary halo fills\n\nThree `fill_halo_regions!` calls inside `update_state!` refill halos of fields\nthat may carry user boundary conditions without passing the boundary-condition\nargs, so `getbc` is reached with no clock:\n\n    compute_auxiliary_dynamics_variables!     compressible_time_stepping.jl\n    compute_terrain_temperature_and_pressure! terrain_compressible_physics.jl\n    compute_auxiliary_thermodynamic_variables! update_atmosphere_model_state.jl\n\nFor a time-dependent boundary condition this is a `MethodError`:\n`ContinuousBoundaryFunction` is not callable without the clock. A compressible\nmodel carrying a continuous `Value` condition on the dry density, on the\nthermodynamic prognostic, or on a prognostic microphysical moment therefore\ncannot be stepped at all. A condition type that tolerates a missing clock is\nworse off — it is evaluated at the wrong time, without complaint.\n\nThe ordering is what makes this reachable. `compute_velocities!` fills the\ndensity halo *with* the args and diagnoses the velocity from it; these three\nthen refill the same halo without them, so the velocity no longer satisfies\n`ρu = ℑxᶠᵃᵃ(ρᵈ) u` at the boundary face — an identity `_compute_velocities!`\nestablishes by construction over `1:Nx+1`.\n\nPR #742 fixed this class at three sites, `compute_velocities!` among them.\nThese run afterward and undo it.\n\n`boundary_condition_args` moves to a module-level import in\n`CompressibleEquations`: `compressible_time_stepping.jl` is included before\n`acoustic_substepping.jl`, which held the only existing import, so relying on\nit would depend on include order.\n\nAdds three regression tests, each of which fails without the corresponding\nfix and lands on its own call site: a continuous `Value` condition linear in\ntime on the dry density and `ρθ`, the same over terrain-following coordinates,\nand one on a prognostic microphysical moment. The first also asserts the\n`ρu = ℑxᶠᵃᵃ(ρᵈ) u` identity at the boundary face.\n\nA related group of unguarded fills sits on the `set!` path —\n`reconcile_densities!`, `establish_relative_humidity_densities!`,\n`set_potential_temperature_hydrostatically_balanced_density!` — and\n`nudge_initial_fields!` fills the prognostics the same way. `set!` with a\ncontinuous condition on the dry density therefore still fails. Those are not\nreachable from `update_state!`, and threading them piecemeal cannot be\ndemonstrated by a passing test until all are done, so they are left for a\nfollow-up.\n\nCo-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>\n\n* Remove redundant ρᵈ/ρθ halo fills from update_state!\n\nupdate_state! fills every prognostic field with boundary_condition_args\nbefore computing the auxiliary variables, and nothing writes ρᵈ or the\nthermodynamic prognostic in between. The refills in\ncompute_auxiliary_dynamics_variables! (flat and terrain) and the density\nfill in compute_velocities! were therefore redundant. compute_velocities!\ngains a fill_density keyword, used by update_state! when the continuity\ndensity is prognostic and by the acoustic substepper, which fills it\njust before.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Decide continuity_density_is_prognostic by dispatch\n\nReplace the runtime identity search over dynamics_prognostic_fields with a\ntrait: false by default (anelastic), true for CompressibleDynamics and for\nPrescribedDynamics with a prognostic density.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Drop the now-unused prognostic_fields import\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5 (1M context) <noreply@anthropic.com>\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>",
+          "timestamp": "2026-12-13T10:01:25-08:00",
+          "tree_id": "a266b208896cfc067763761ce414b0da5d407fdd",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/28ba280d5a4cc0731611a314adba14a6dfee06f9"
+        },
+        "date": 1797188096464,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 1.9745886325836182,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 1.3446837663650513,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 0.9588509798049927,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 0.8678793907165527,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_predictors_",
+            "value": 0.7817387580871582,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 0.766262412071228,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 0.7496625185012817,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_bottom_and_top_halo_",
+            "value": 0.24511516094207764,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_south_and_north_halo_",
+            "value": 0.2106189727783203,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__recover_full_state_",
+            "value": 0.20213723182678223,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 54.25001382827759,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 43.12596023082733,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 35.25289297103882,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 31.173446774482727,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 22.25739359855652,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 11.425232887268066,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__recover_full_state_",
+            "value": 7.992798089981079,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 7.825827598571777,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__compute_velocities_",
+            "value": 6.46253228187561,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
+            "value": 5.954843759536743,
             "unit": "ms/step"
           }
         ]
