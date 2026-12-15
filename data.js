@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797377154225,
+  "lastUpdate": 1797377157541,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -80519,6 +80519,192 @@ window.BENCHMARK_DATA = {
           {
             "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/xla",
             "value": 0.023525,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3ea06d674e6713bbf5534888e6cc88ae9c65cceb",
+          "message": "Thermodynamics and diagnostics fixes (#1351)\n\n* Extend FlatauPolynomial below 193 K with a Clausius–Clapeyron tail\n\nFlatauPolynomial held the saturation vapor pressure constant below\nTᵣ - 80 K = 193.16 K, which is warmer than the tropical tropopause. With\npᵛ⁺ constant, the saturation specific humidity at fixed density,\npᵛ⁺ / (ρ Rᵛ T), decreased with warming there and diverged as T → 0.\n\nBelow Tₘ the saturation vapor pressure now follows\npᵛ⁺(Tₘ) exp[b (1/Tₘ - 1/T)] with b = Tₘ² pᵛ⁺′(Tₘ) / pᵛ⁺(Tₘ), which matches\nthe polynomial's value and slope at Tₘ. The polynomial is unchanged above\nTₘ, and the exp is evaluated only below it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Use the moist gas constant in compute_hydrostatic_pressure!\n\nThe column integration used the dry-air scale height Rᵈ T / g. Moist air\nhas Rᵐ = qᵈ Rᵈ + qᵛ Rᵛ > Rᵈ, so the diagnosed pressure decayed too fast\nwith height: on an isothermal 300 K column with qᵛ = 0.02 the top of a\n10 km column came out about 450 Pa (1.3%) low.\n\nThe scale height now uses mixture_gas_constant with the moisture fractions\nfrom grid_moisture_fractions, the same partition of vapor and condensate\nthat the equation of state uses for each microphysics scheme.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Select the FlatauPolynomial tail with ifelse instead of a branch\n\nA branch on the temperature cannot be traced by Reactant. Evaluate both the\npolynomial and the Clausius–Clapeyron tail and select with ifelse, clamping\nthe tail's argument at Tₘ. Each call now also evaluates one exp, so the docs\nno longer claim the polynomial avoids transcendentals.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Return zero one-moment rain number in cells without rain\n\nThe rain number diagnostic reconstructs n₀ · λ⁻¹ from the assumed size\ndistribution. CloudMicrophysics floors λ⁻¹ to protect rate denominators,\nso empty (or clipped negative) cells reported a positive count\n(0.16 m⁻³ with default parameters). Mask the result on ρq > 0.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Return zero ARG maximum supersaturation in a dry updraft\n\nThe Korolev-Mazin phase-relaxation correction guarded its denominator only\non w > 0. With no vapor and no condensate, numerator and denominator both\nvanish and max_supersaturation_breeze (and aerosol_activated_fraction)\nreturned NaN. Also require a nonzero denominator; results elsewhere are\nunchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Fix dewpoint inversion for mixed phase, low humidity and dry air\n\nThe dewpoint solver chose the condensation surface once, at the ambient\ntemperature, and solved pᵛ⁺(T⁺) - pᵛ = 0 in pascals by secant iteration\nfrom a heuristic second guess. Mixed-phase air whose dewpoint lies below\nfreezing was solved on the wrong saturation curve (100 Pa at 280 K gave\na dewpoint where the mixed-phase saturation pressure is 88 Pa). The\nexponential residual stalled at low humidity (+7.5 K at 1e-4 relative\nhumidity and 300 K). Air with no vapor returned a finite ~206 K.\n\nNow both the surface and the phase-equilibrium methods share one solver.\nIt evaluates the surface at each trial dewpoint and iterates on\nlog(pᵛ⁺/pᵛ) as a function of 1/T⁺, starting from a Clausius-Clapeyron\nguess. Air with no vapor returns zero, the limit of the dewpoint as\npᵛ → 0. DewpointTemperature passes the microphysics phase equilibrium\nthrough instead of a surface frozen at T.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Fix equivalent and stability-equivalent potential temperature\n\nθᵉ used the total pressure, Rᵈ and the phase-dependent cᵖᵐ in Emanuel's\neq. 4.5.11. The mass-fraction form has the dry-air partial pressure\npᵈ = p - pᵛ, qᵈ Rᵈ, and the phase-invariant cᵖᵗ = qᵈ cᵖᵈ + qᵗ cˡ. As a\nresult θᵉ was not conserved along reversible adiabats: it drifted by\nabout +6 K through 10 km of an unsaturated adiabat. The docstring\nexample column, which is adiabatic, spread by 0.3 K.\n\nθᵇ multiplied θᵉ by (T/Tᵣ)^(cˡ qˡ / cᵖᵐ). That uses liquid instead of\ntotal water, so θᵇ equalled θᵉ whenever there was no liquid, and it was\nnot conserved either. θᵇ = Tᵣ (θᵉ/Tᵣ)^(cᵖᵗ / qᵈ cᵖᵈ) is the\nDurran & Klemp (1982) form written with this θᵉ. It depends on total\nwater and is conserved wherever θᵉ and qᵗ are.\n\nBoth are now scalar functions called by the kernel, and the docstrings\nstate the formulas. The new tests check that θᵉ and θᵇ are conserved\nalong an unsaturated adiabat and along a reversible adiabat through the\nlifting condensation level. The saturated part is integrated from the\nfirst law.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Check θᵉ and θᵇ values against the Emanuel and Durran-Klemp mixing-ratio forms\n\nThe conservation tests cannot distinguish θᵉ or θᵇ from any function of them and qᵗ:\nθᵇ without its reference-temperature normalization passed all of them.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compute the FlatauPolynomial tail parameters at construction\n\nThe tail's value and exponent were recomputed in every call from two extra\npolynomial evaluations at Tₘ, where the polynomial cancels to 10⁻⁵ of its\nlargest term. In Float32 that put the exponent 1.6 % off for ice and the\ntail 14 % off at 150 K. The exponent is now computed once in Float64, and the\ntail value at Tₘ is the polynomial in the working precision, so pᵛ⁺ stays\ncontinuous.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Describe the logarithmic dewpoint residual in the Solvers tolerance notes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-15T14:43:14-08:00",
+          "tree_id": "21465ef0755013874b411c01c71d583fc45d71d8",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/3ea06d674e6713bbf5534888e6cc88ae9c65cceb"
+        },
+        "date": 1797377157084,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/tracing",
+            "value": 111.295823,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/mlir",
+            "value": 401.529698,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/xla",
+            "value": 365.998225,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/tracing",
+            "value": 3.452856,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/mlir",
+            "value": 488.291033,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/xla",
+            "value": 305.639238,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 11.390479,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 1.738773,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 10.693324,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 9.473235,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 5.487826,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 4.186471,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 1.160362,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 2.932995,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.057365,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 6.894984,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.977156,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 1.461584,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 1.977022,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.398037,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.014976,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/tracing",
+            "value": 0.611097,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.906303,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/xla",
+            "value": 1.934415,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/tracing",
+            "value": 0.432276,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.489299,
+            "unit": "s",
+            "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.021768,
             "unit": "s",
             "extra": "Oceananigans v0.120.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.314, Reactant_jll v0.0.453+1"
           }
