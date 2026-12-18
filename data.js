@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797582509540,
+  "lastUpdate": 1797582512866,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -93020,6 +93020,130 @@ window.BENCHMARK_DATA = {
           {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.587109923362732,
+            "unit": "ms/step"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "naydex.mc+github@gmail.com",
+            "name": "Paul Berg",
+            "username": "Pangoraw"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "998f9bb5ab632a36b614296eebb4777ebf9b27a2",
+          "message": "Trace the SSP RK3 stages as one loop under Reactant (#1354)\n\n* Trace the SSP RK3 stages as one loop under Reactant\n\nOn ReactantState, `time_step!` for SSPRungeKutta3 traces its three stages as\none `@trace` loop instead of unrolling them, so the compiled program holds one\ncopy of the stage. Native architectures keep the unrolled step.\n\nThe scheduled radiation solve of the first stage runs under a traced\nconditional on the stage. `clock.last_Δt` takes a fresh value rather than `Δt`\nitself, which the loop carries: aliasing it fails to compile a traced loop of\n`time_step!`.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Trace the AcousticRungeKutta3 stages as one loop under Reactant\n\nThe Wicker–Skamarock stages of `time_step!(::CompressibleAcousticModel, Δt)` run as one\n`@trace` loop on ReactantState, as the SSP RK3 stages do, for round-to-nearest steppers.\nThe stage fraction β is traced, so each stage's acoustic substep count is too: with a fixed\n`substeps` and `ProportionalSubsteps`, the substep loop runs `substeps` times and skips the\nsubsteps past the stage's count, so reverse mode sees a static trip count.\n\nRadiation other than Breeze's `RadiativeTransferModel` (NumericalEarth's `CoupledRadiation`)\nhas no schedule: the loop calls `update_radiation!` after the first stage and\n`update_radiation_between_solves!` after the others, as the unrolled step does.\n\nCode inside a stage that reads `clock.stage` (adaptive-implicit advection, `StageStart`)\nstill sees one untraced value for all three stages; see the TODO.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Run the benchmarks when the Reactant extension changes\n\nThe benchmark matrix times the Reactant backend, but the workflow's path filter left out ext/BreezeReactantExt, so a change there alone did not run it.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Set Reactant's while-unroll threshold to 2 so the RK3 stage loops stay loops\n\nEnzyme-JAX unrolls loops of up to `WHILE_UNROLL_THRESHOLD` iterations. At the default\nof 4 it unrolls the three traced stages of SSP RK3 straight back. BreezeReactantExt now\nsets the threshold to 2 when it loads.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Branch on the stage outside the traced acoustic substep loop\n\nThe stage loop traced one substep loop over 1:N, with a conditional in its\nbody to skip the substeps past the stage's count. That conditional kept\n`mincut` from reducing the reverse cache (67 arrays per substep instead of 6)\nand made the split-explicit benchmarks slower than the unrolled step.\n\nSelect one of three loops with static trip counts instead. On CPU (16x16x8,\n12 substeps) this recovers the forward speed of the unrolled step and most of\nthe reverse-mode speed, with the same gradients.\n\nAlso test the traced stages against the unrolled step on the CPU.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Update Reactant to v0.2.315 and pass the unroll threshold as a compile option\n\nReactant 0.2.315 adds `unroll_threshold` to `CompileOptions`. The benchmarks\npass 2, so the traced loop over the RK3 stages stays a loop, and\nBreezeReactantExt no longer changes the process-wide\n`WHILE_UNROLL_THRESHOLD` when it loads.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Disable loop-invariant code motion in the Reactant benchmarks\n\nWith the RK3 stages traced as one loop, the acoustic substep size depends on\nthe stage. Code motion hoists values derived from it out of the substep loop\nand stores them as full 3D arrays: 27 reads of such arrays per substep,\nagainst 3 with the pass disabled. On CPU (128x128x32) disabling it speeds up\nthe forward run by about 14%. The effect on reverse mode and on GPU has not\nbeen measured yet.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compile the Reactant benchmarks with Oceananigans' baseline options\n\nOceananigans' `reactant_compile_options` excludes optimization patterns that\nare slow to compile. The time-stepping and tendency benchmarks now start from\nit. The time-stepping ones add `unroll_threshold = 2` and disable\nloop-invariant code motion, for the traced loop over the RK3 stages.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Keep the RK3 stage loop in the Reactant tests and drop an absolute tolerance\n\nSet the unroll threshold of Enzyme-JAX to 2 in the tests that compile a time\nstep, so that the traced loop over the three stages is not unrolled, which is\nslower to compile.\n\nCompare the traced acoustic RK3 stages with the CPU step with a relative\ntolerance only.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: dkytezab <danielkytezable@gmail.com>",
+          "timestamp": "2026-12-18T09:06:24+01:00",
+          "tree_id": "73d771fb14eb9606e4cee5de56c00d6a6e69d13d",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/998f9bb5ab632a36b614296eebb4777ebf9b27a2"
+        },
+        "date": 1797582512029,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 1.9618898630142212,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 1.3436168432235718,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 0.9480178356170654,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 0.8650392293930054,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_predictors_",
+            "value": 0.7800102233886719,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 0.7676243782043457,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 0.7429122924804688,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_bottom_and_top_halo_",
+            "value": 0.23970603942871094,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_south_and_north_halo_",
+            "value": 0.2079486846923828,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__recover_full_state_",
+            "value": 0.2009868621826172,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 54.370856285095215,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 43.13371181488037,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 35.290974378585815,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 31.178605556488037,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 22.274047136306763,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 11.409056186676025,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__recover_full_state_",
+            "value": 7.977992296218872,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 7.851821184158325,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__compute_velocities_",
+            "value": 6.464788317680359,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
+            "value": 5.5970847606658936,
             "unit": "ms/step"
           }
         ]
