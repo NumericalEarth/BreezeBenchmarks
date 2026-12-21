@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797890795438,
+  "lastUpdate": 1797890798449,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -98261,6 +98261,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
             "value": 3.355767250061035,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.9335083961486816,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.778691291809082,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 16.309650659561157,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "765740+giordano@users.noreply.github.com",
+            "name": "Mosè Giordano",
+            "username": "giordano"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "660c7a9ec0e14c704141796c55b75879e508acdb",
+          "message": "[docs] Run the Literate examples without two slow LLVM passes (#1393)\n\n* Run the Literate examples without two slow LLVM passes\n\nModels on multi-region grids carry very large inline structs, and LLVM's\nstore merging (`DAGCombiner`) and post-RA scheduler take superlinear time\non the host functions that build and step them. Compiling the Yin-Yang\nexamples is dominated by these two passes. Set `JULIA_LLVM_ARGS` for the\nprocesses that run the examples to disable both.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Build the conservation fixer's integrals without computing them\n\nThe fixer computes every integral before it reads it, so computing them\nwhen the fixer is built only compiled their `compute!` methods early.\nFor the `ConservationFixer` doctest, which builds a fixer but never runs\nit, that compilation was a large share of its cost.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Disable the two slow LLVM passes for the whole docs build step\n\nSet `JULIA_LLVM_ARGS` on the \"Build documentation\" step instead of only\non the processes that run the Literate examples, so that the doctests,\nwhich run in the main `make.jl` process, also compile without them. The\n`ConservationFixer` doctest builds a model on a Yin-Yang grid and was\nthe largest single cost of the doctests. The example processes inherit\nthe variable, so `make.jl` no longer sets it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Launch the slowest Literate examples first\n\nExamples were launched in page order, so the single-column TKE example, which\nis long and runtime-bound, started only once a CPU slot freed up, and RICO\nstarted last in the GPU queue. Both then ran alone at the end of the build.\nLaunch the five slowest examples first and the others after them in page\norder. The page order in the docs is unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T22:38:19+01:00",
+          "tree_id": "ecc92e3cc8e85e2b743b419f7c4dbf757f7656c4",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/660c7a9ec0e14c704141796c55b75879e508acdb"
+        },
+        "date": 1797890797766,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2490692138671875,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.324517011642456,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
           },
