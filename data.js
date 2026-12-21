@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797880817383,
+  "lastUpdate": 1797880820247,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -97405,6 +97405,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
             "value": 3.319392204284668,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.9335083961486816,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.778691291809082,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 16.309650659561157,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "danielkytezable@gmail.com",
+            "name": "dkytezab",
+            "username": "dkytezab"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d032d112ee53c3541533324bcfb8c34b6f244192",
+          "message": "Benchmark the scalar tendency gradient with kernel AD too (#1399)\n\nThe scalar_tendency_ad mode compiled the gradient only with raise=true. It now\nalso compiles it with Reactant's kernel AD pipeline (raise=false,\noptimize=:kernelad), which differentiates the kernel body instead of the raised\nStableHLO. The case is labelled `reactant kernelad`, like the forward tendency\ncase, so it gets its own chart line, MLIR dumps and xprof profile.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T13:51:11-05:00",
+          "tree_id": "2316251b20ce64856427a5c9d75b7d848037c9b9",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/d032d112ee53c3541533324bcfb8c34b6f244192"
+        },
+        "date": 1797880819836,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2490692138671875,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.355767250061035,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
           },
