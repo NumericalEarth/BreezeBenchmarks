@@ -28,6 +28,9 @@
         --copy: #eb6834;
         --idle: #c3c2b7;
         --untraced: #e1e0d9;
+        --stage-1: #84b9f3;
+        --stage-2: #2370cd;
+        --stage-3: #0f4a96;
         --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
       }
       @media (prefers-color-scheme: dark) {
@@ -50,6 +53,9 @@
           --copy: #d95926;
           --idle: #5a5955;
           --untraced: #383835;
+          --stage-1: #9dc8f7;
+          --stage-2: #338ced;
+          --stage-3: #1757ac;
         }
       }
       :root[data-theme="dark"] {
@@ -71,6 +77,9 @@
         --copy: #d95926;
         --idle: #5a5955;
         --untraced: #383835;
+        --stage-1: #9dc8f7;
+        --stage-2: #338ced;
+        --stage-3: #1757ac;
       }
       * {
         box-sizing: border-box;
@@ -352,6 +361,81 @@
         font-size: 12px;
         color: #fff;
       }
+      .history {
+        position: relative;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 12px 28px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        font-size: 13px;
+        color: var(--ink-2);
+        margin-bottom: 4px;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .chart text {
+        fill: var(--muted);
+        font-size: 11px;
+        font-variant-numeric: tabular-nums;
+      }
+      .chart .gridline {
+        stroke: var(--grid);
+      }
+      .chart .hit {
+        fill: transparent;
+        cursor: pointer;
+      }
+      .chart .hit:hover {
+        fill: var(--accent-wash);
+      }
+      .chart .mark-current {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 1.5;
+      }
+      .chart .mark-other {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 3;
+      }
+      .tip {
+        position: absolute;
+        z-index: 2;
+        pointer-events: none;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 13px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        min-width: 180px;
+      }
+      .tip b {
+        font-variant-numeric: tabular-nums;
+      }
+      .tip i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        margin-right: 6px;
+      }
+      .tip div {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+      }
       footer {
         padding: 28px 0 40px;
         color: var(--muted);
@@ -390,11 +474,33 @@
     </nav>
 
     <main class="wrap">
+      <section aria-labelledby="history-h" class="history">
+        <h2 id="history-h">History</h2>
+        <p class="lede">Every run of this benchmark, oldest first. Click a run to compare with it.</p>
+        <div class="charts">
+          <figure>
+            <figcaption id="history-gpu-caption"></figcaption>
+            <div id="history-gpu"></div>
+          </figure>
+          <figure id="history-compile-figure">
+            <figcaption>Compile time (s)</figcaption>
+            <div id="history-compile"></div>
+          </figure>
+        </div>
+        <div class="tip" id="tip" role="status" hidden></div>
+      </section>
+
       <section aria-labelledby="where-h">
         <h2 id="where-h">Where the time goes</h2>
         <p class="lede" id="where-lede"></p>
         <div class="split" id="bars"></div>
         <div class="key" id="key"></div>
+      </section>
+
+      <section aria-labelledby="compile-h" id="compile-section">
+        <h2 id="compile-h">Compile time</h2>
+        <div class="split" id="compile-bars"></div>
+        <div class="key" id="compile-key"></div>
       </section>
 
       <section aria-labelledby="kernels-h">
@@ -435,15 +541,23 @@
         const $ = (id) => document.getElementById(id);
         const esc = (s) =>
           String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-        const ms = (x) => (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2));
+        const fixed = (x) => (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : x.toFixed(2));
+        const ms = (x) => fixed(x);
         const pct = (x) => (x >= 10 ? x.toFixed(0) : x.toFixed(1)) + "%";
         const num = (x) => (x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(x >= 10 ? 1 : 2));
+        const signed = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±") + fixed(Math.abs(x));
 
         // Kernel types get a fixed color; a type this page doesn't know gets the next spare one.
         const TYPE_COLOR = { "custom call": "var(--custom)", XLA: "var(--xla)", kernel: "var(--custom)" };
         const SPARE = ["#7c5cd6", "#c9a227", "#d14d8b", "#3aa6b9"];
         const typeColor = (t) => (TYPE_COLOR[t] ||= SPARE[Object.keys(TYPE_COLOR).length % SPARE.length]);
         const TYPE_LABEL = { "custom call": "Custom-call kernels", XLA: "XLA kernels", kernel: "Kernels" };
+        // Compile stages run in order, so they share one hue, light to dark.
+        const STAGES = [
+          ["tracing", "Tracing", "var(--stage-1)", true],
+          ["mlir", "MLIR passes", "var(--stage-2)", false],
+          ["xla", "XLA compile", "var(--stage-3)", false],
+        ];
 
         const state = { index: null, cache: {}, job: null, other: null, kind: "all", query: "", sort: "seconds", dir: "desc" };
 
@@ -454,20 +568,26 @@
           return at < 0 ? { benchmark: key, commit: null } : { benchmark: key.slice(0, at), commit: key.slice(at + 1) };
         };
         const runOf = (key) => {
+          if (!key) return null;
           const { benchmark, commit } = parseKey(key);
           const entry = state.index.benchmarks[benchmark];
           if (!entry) return null;
-          const run = commit ? entry.runs.find((r) => r.commit === commit) : entry.runs[0];
-          return run ? { benchmark, entry, run, key: jobKey(benchmark, run.commit) } : null;
+          const i = commit ? entry.runs.findIndex((r) => r.commit === commit) : 0;
+          return i < 0 ? null : { benchmark, entry, run: entry.runs[i], position: i, key: jobKey(benchmark, entry.runs[i].commit) };
         };
 
         // Labels come from each benchmark's configuration, so a new or changed job needs no change here.
         const family = (benchmark, c) =>
           [benchmark.split("_")[0], (c.grid_size || []).join("×"), c.float_type].filter(Boolean).join(" · ");
         const title = (c) =>
-          [c.mode, c.backend, c.checkpointing, c.advection, c.microphysics !== "nothing" ? c.microphysics : ""]
+          [c.mode, c.backend, c.checkpointing, c.advection, c.microphysics]
             .filter((x) => x && x !== "nothing" && x !== "none")
             .join(" · ");
+        const shortCommit = (c) => String(c).slice(0, 8);
+        const runLabel = (r) => `${shortCommit(r.commit)} · ${r.date}`;
+        // A run in a comparison: by its commit when both are of one benchmark, else by its benchmark too.
+        const runName = (d, other) =>
+          other && other.benchmark !== d.benchmark ? `${title(d.config)} · ${shortCommit(d.commit)}` : runLabel(d);
 
         const load = async (key) => {
           if (!state.cache[key]) {
@@ -481,42 +601,37 @@
           return state.cache[key];
         };
 
-        // The parts of one evaluation in milliseconds: kernels by type, longest first, then copies outside kernels and idle time.
-        const parts = (d) => {
-          const t = d.totals;
-          const kernels = Object.entries(t.kernel_seconds)
-            .sort((a, b) => b[1] - a[1])
-            .map(([type, s]) => ({ label: TYPE_LABEL[type] || `${type} kernels`, color: typeColor(type), value: 1e3 * s }));
-          return [
-            ...kernels,
+        // The parts of one evaluation of the GPU timeline in ms: kernels by type, longest first, then copies and idle time.
+        const gpuParts = (t) =>
+          [
+            ...Object.entries(t.kernel_seconds)
+              .sort((a, b) => b[1] - a[1])
+              .map(([type, s]) => ({ label: TYPE_LABEL[type] || `${type} kernels`, color: typeColor(type), value: 1e3 * s })),
             { label: "Copies outside kernels", color: "var(--copy)", value: 1e3 * t.copy_seconds },
             { label: "Idle", color: "var(--idle)", value: 1e3 * t.idle_seconds, dark: true },
           ].filter((p) => p.value > 0);
+        // The stages of the benchmark's compile in s, if it compiled; one part if its stages weren't timed.
+        const compileParts = (c) => {
+          if (!c || !(c.total > 0)) return [];
+          const stages = STAGES.map(([key, label, color, dark]) => ({ label, color, dark, value: c[key] || 0 })).filter((p) => p.value > 0);
+          return stages.length ? stages : [{ label: "Compile, stages not timed", color: "var(--stage-2)", value: c.total }];
         };
-        const traced = (d) => 1e3 * d.totals.traced_seconds;
-        const kernelMs = (d) => 1e3 * Object.values(d.totals.kernel_seconds).reduce((a, b) => a + b, 0);
+        const sum = (parts) => parts.reduce((a, p) => a + p.value, 0);
 
-        const shortCommit = (c) => String(c).slice(0, 8);
-        const runLabel = (r) => `${shortCommit(r.commit)} · ${r.date}`;
-
-        const jobOptions = (selected) => {
+        const renderToolbar = (job) => {
           const groups = {};
           for (const [benchmark, entry] of Object.entries(state.index.benchmarks))
             (groups[family(benchmark, entry.config)] ||= []).push([benchmark, entry]);
-          return Object.keys(groups)
+          $("job").innerHTML = Object.keys(groups)
             .sort()
             .map(
               (f) =>
                 `<optgroup label="${esc(f)}">${groups[f]
                   .sort((a, b) => title(a[1].config).localeCompare(title(b[1].config)))
-                  .map(([b, e]) => `<option value="${esc(b)}"${b === selected ? " selected" : ""}>${esc(title(e.config))}</option>`)
+                  .map(([b, e]) => `<option value="${esc(b)}"${b === job.benchmark ? " selected" : ""}>${esc(title(e.config))}</option>`)
                   .join("")}</optgroup>`
             )
             .join("");
-        };
-
-        const renderToolbar = (job) => {
-          $("job").innerHTML = jobOptions(job.benchmark);
           $("run").innerHTML = job.entry.runs
             .map((r) => `<option value="${esc(r.commit)}"${r.commit === job.run.commit ? " selected" : ""}>${esc(runLabel(r))}</option>`)
             .join("");
@@ -545,52 +660,184 @@
           const t = d.totals;
           const stats = [
             [ms(1e3 * d.step_seconds) + " ms", `measured per ${d.unit}`],
-            [ms(kernelMs(d)) + " ms", `in kernels per ${d.unit}`],
-            [d.kernels.length.toLocaleString(), "distinct kernels"],
+            [ms(sum(gpuParts(t).filter((p) => p.label !== "Idle" && !p.label.startsWith("Copies")))) + " ms", `in kernels per ${d.unit}`],
+            [byKernel(d).size.toLocaleString(), "distinct kernels"],
             [num(t.launches), `launches per ${d.unit}`],
             [num(t.copies), `copies per ${d.unit}`],
           ];
+          if (d.compile_seconds && d.compile_seconds.total > 0) stats.push([fixed(d.compile_seconds.total) + " s", "compile"]);
           $("stats").innerHTML = stats.map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
         };
 
-        const runBar = (d, scale) => {
-          const ps = parts(d);
-          const segs = ps
-            .map((p) => {
-              const w = (100 * p.value) / scale;
-              const text = w > 9 ? `${ms(p.value)} ms` : "";
-              return `<div class="seg${p.dark ? " idle" : ""}" style="width:${w}%;background:${p.color}" title="${esc(p.label)}: ${ms(p.value)} ms (${pct((100 * p.value) / traced(d))})">${text}</div>`;
+        // One horizontal stacked bar per run, on a common scale, with a key giving each part's values.
+        const renderBars = (barsId, keyId, items, unit) => {
+          const scale = Math.max(...items.map((it) => sum(it.parts)), 1e-12);
+          $(barsId).innerHTML = items
+            .map((it) => {
+              const total = sum(it.parts);
+              const segs = it.parts
+                .map((p) => {
+                  const w = (100 * p.value) / scale;
+                  return `<div class="seg${p.dark ? " idle" : ""}" style="width:${w}%;background:${p.color}" title="${esc(p.label)}: ${fixed(p.value)} ${unit} (${pct(
+                    (100 * p.value) / total
+                  )})">${w > 9 ? `${fixed(p.value)} ${unit}` : ""}</div>`;
+                })
+                .join("");
+              return `<div class="run"><div class="run-head"><span>${esc(it.name)}</span><span><b>${fixed(total)} ${unit}</b>${esc(
+                it.note || ""
+              )}</span></div><div class="bar" role="img" aria-label="${esc(it.parts.map((p) => `${p.label} ${fixed(p.value)} ${unit}`).join(", "))}">${segs}</div></div>`;
             })
             .join("");
-          return `<div class="run"><div class="run-head"><span>${esc(title(d.config))} <span class="muted">${esc(
-            shortCommit(d.commit)
-          )}</span></span><span><b>${ms(traced(d))} ms</b> per ${esc(d.unit)} traced</span></div><div class="bar" role="img" aria-label="${esc(
-            ps.map((p) => `${p.label} ${ms(p.value)} ms`).join(", ")
-          )}">${segs}</div></div>`;
+          const seen = new Map();
+          for (const it of items) for (const p of it.parts) if (!seen.has(p.label)) seen.set(p.label, p);
+          $(keyId).innerHTML = [...seen.values()]
+            .map((p) => {
+              const vals = items.map((it) => it.parts.find((q) => q.label === p.label)).map((q) => (q ? `${fixed(q.value)} ${unit}` : "0"));
+              return `<span><i style="background:${p.color}"></i>${esc(p.label)} ${esc(vals.join(" vs "))}</span>`;
+            })
+            .join("");
         };
 
         const renderWhere = (d, o) => {
           const runs = o ? [d, o] : [d];
-          const scale = Math.max(...runs.map(traced));
-          $("bars").innerHTML = runs.map((r) => runBar(r, scale)).join("");
-          const seen = new Map();
-          for (const r of runs) for (const p of parts(r)) if (!seen.has(p.label)) seen.set(p.label, p);
-          $("key").innerHTML = [...seen.values()]
-            .map((p) => {
-              const vals = runs.map((r) => parts(r).find((q) => q.label === p.label)).map((q) => (q ? `${ms(q.value)} ms` : "0"));
-              return `<span><i style="background:${p.color}"></i>${esc(p.label)} ${esc(vals.join(" vs "))}</span>`;
-            })
-            .join("");
-          if (o && o.unit !== d.unit) $("key").innerHTML += `<span>Per ${esc(d.unit)} vs per ${esc(o.unit)}</span>`;
-          $("where-lede").textContent = `Per ${d.unit}, mean of ${d.evaluations}.`;
+          renderBars(
+            "bars",
+            "key",
+            runs.map((r) => ({ name: runName(r, r === d ? o : d), parts: gpuParts(r.totals), note: ` per ${r.unit} traced` })),
+            "ms"
+          );
+          $("where-lede").textContent = `Per ${d.unit}, mean of ${d.evaluations}.` + (o && o.unit !== d.unit ? ` The compared run is per ${o.unit}.` : "");
+          const compiled = runs.filter((r) => compileParts(r.compile_seconds).length);
+          $("compile-section").hidden = !compiled.length;
+          if (compiled.length)
+            renderBars("compile-bars", "compile-key", compiled.map((r) => ({ name: runName(r, r === d ? o : d), parts: compileParts(r.compile_seconds) })), "s");
         };
 
-        const COLS = (d) => [
+        // A stacked column per run, oldest on the left; clicking one compares with it.
+        const historyChart = (el, job, partsOf, unit) => {
+          const runs = [...job.entry.runs].reverse();
+          const W = 640,
+            H = 190,
+            L = 46,
+            R = 6,
+            T = 10,
+            B = 26;
+          const totals = runs.map((r) => sum(partsOf(r)));
+          const top = Math.max(...totals, 1e-12);
+          const magnitude = 10 ** Math.floor(Math.log10(top));
+          const tick = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((t) => top / t <= 4);
+          const yMax = Math.ceil(top / tick) * tick;
+          const y = (v) => T + (H - T - B) * (1 - v / yMax);
+          const step = (W - L - R) / runs.length;
+          const bw = Math.max(3, Math.min(28, step * 0.62));
+          let svg = "";
+          for (let v = 0; v <= yMax + 1e-9; v += tick)
+            svg += `<line class="gridline" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v === 0 ? 0 : fixed(v)}</text>`;
+          const other = state.other && parseKey(state.other);
+          runs.forEach((r, i) => {
+            const x = L + step * i + (step - bw) / 2;
+            let base = 0;
+            for (const p of partsOf(r)) {
+              const y0 = y(base),
+                y1 = y(base + p.value);
+              if (y0 - y1 > 0.5) svg += `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0, y0 - y1 - 1)}" fill="${p.color}"/>`;
+              base += p.value;
+            }
+            const mark =
+              r.commit === job.run.commit ? "mark-current" : other && other.benchmark === job.benchmark && other.commit === r.commit ? "mark-other" : "";
+            if (mark) svg += `<rect class="${mark}" x="${x - 3}" y="${y(totals[i]) - 3}" width="${bw + 6}" height="${y(0) - y(totals[i]) + 3}" rx="3"/>`;
+            if (runs.length <= 14) svg += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(r.commit.slice(0, 7))}</text>`;
+            svg += `<rect class="hit" data-commit="${esc(r.commit)}" x="${L + step * i}" y="${T}" width="${step}" height="${H - T - B + 4}"/>`;
+          });
+          el.className = "chart";
+          el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(
+            runs.map((r, i) => `${runLabel(r)}: ${fixed(totals[i])} ${unit}`).join("; ")
+          )}">${svg}</svg>`;
+          el.onmousemove = (e) => {
+            const hit = e.target.closest(".hit");
+            const tip = $("tip");
+            if (!hit) return (tip.hidden = true);
+            const r = runs.find((x) => x.commit === hit.dataset.commit);
+            const parts = partsOf(r);
+            tip.innerHTML =
+              `<b>${esc(runLabel(r))}</b>` +
+              parts.map((p) => `<div><span><i style="background:${p.color}"></i>${esc(p.label)}</span><b>${fixed(p.value)} ${unit}</b></div>`).join("") +
+              `<div><span>Total</span><b>${fixed(sum(parts))} ${unit}</b></div>` +
+              `<div class="muted">${r.commit === job.run.commit ? "This run" : "Click to compare"}</div>`;
+            tip.hidden = false;
+            const box = el.closest("section").getBoundingClientRect();
+            const left = Math.min(e.clientX - box.left + 14, box.width - tip.offsetWidth);
+            tip.style.left = `${Math.max(0, left)}px`;
+            tip.style.top = `${e.clientY - box.top + 14}px`;
+          };
+          el.onmouseleave = () => ($("tip").hidden = true);
+          el.onclick = (e) => {
+            const hit = e.target.closest(".hit");
+            if (hit && hit.dataset.commit !== job.run.commit) go(job.key, jobKey(job.benchmark, hit.dataset.commit));
+          };
+        };
+
+        const renderHistory = (job) => {
+          $("history-gpu-caption").textContent = `GPU time per ${job.entry.unit}, traced (ms)`;
+          historyChart($("history-gpu"), job, (r) => gpuParts(r.totals), "ms");
+          const compiled = job.entry.runs.some((r) => compileParts(r.compile_seconds).length);
+          $("history-compile-figure").hidden = !compiled;
+          if (compiled) historyChart($("history-compile"), job, (r) => compileParts(r.compile_seconds), "s");
+        };
+
+        // The kernels of a run by name and type, with the XLA operations that launched each.
+        const byKernel = (d) => {
+          const groups = new Map();
+          for (const k of d.kernels) {
+            const key = `${k.type}\u0000${k.name}`;
+            const g = groups.get(key) || { name: k.name, type: k.type, operations: new Set(), launches: 0, seconds: 0, top: k };
+            if (k.operation) g.operations.add(k.operation);
+            g.launches += k.launches;
+            g.seconds += k.seconds;
+            if (k.seconds > g.top.seconds) g.top = k;
+            groups.set(key, g);
+          }
+          return groups;
+        };
+
+        const tableRows = (d, o) => {
+          const mine = byKernel(d);
+          const theirs = o ? byKernel(o) : new Map();
+          const keys = new Set([...mine.keys(), ...theirs.keys()]);
+          return [...keys].map((key) => {
+            const a = mine.get(key),
+              b = theirs.get(key);
+            const g = a || b;
+            return {
+              name: g.name,
+              type: g.type,
+              operation: [...g.operations].join(", "),
+              launches: a ? a.launches : 0,
+              seconds: a ? a.seconds : 0,
+              other_seconds: b ? b.seconds : null,
+              delta: o ? (a ? a.seconds : 0) - (b ? b.seconds : 0) : null,
+              status: !o ? "" : !b ? "new" : !a ? "gone" : "",
+              mean_seconds: a && a.launches ? a.seconds / a.launches : 0,
+              grid: g.top.grid,
+              block: g.top.block,
+              registers: g.top.registers,
+              share: a ? (100 * a.seconds) / d.totals.traced_seconds : 0,
+            };
+          });
+        };
+
+        const COLS = (d, o) => [
           { key: "name", label: "Kernel", cls: "l name" },
           { key: "type", label: "Type", cls: "l" },
           { key: "operation", label: "XLA operation", cls: "l op" },
           { key: "launches", label: `Launches per ${d.unit}` },
           { key: "seconds", label: `ms per ${d.unit}`, cls: "ms" },
+          ...(o
+            ? [
+                { key: "other_seconds", label: `ms, ${o.benchmark === d.benchmark ? shortCommit(o.commit) : "compared"}` },
+                { key: "delta", label: "Change, ms" },
+              ]
+            : []),
           { key: "share", label: "Share" },
           { key: "mean_seconds", label: "Mean µs" },
           { key: "grid", label: "Grid" },
@@ -598,15 +845,14 @@
           { key: "registers", label: "Registers" },
         ];
 
-        const visible = (d) => {
+        const visible = (d, o) => {
           const q = state.query.toLowerCase();
-          const rows = d.kernels
-            .map((k) => ({ ...k, share: (100 * k.seconds) / d.totals.traced_seconds }))
+          const rows = tableRows(d, o)
             .filter((k) => state.kind === "all" || k.type === state.kind)
-            .filter((k) => !q || k.name.toLowerCase().includes(q) || (k.operation || "").toLowerCase().includes(q));
+            .filter((k) => !q || k.name.toLowerCase().includes(q) || k.operation.toLowerCase().includes(q));
           const key = state.sort;
           const sign = state.dir === "asc" ? 1 : -1;
-          const value = (k) => (Array.isArray(k[key]) ? k[key].reduce((a, b) => a * b, 1) : k[key] ?? "");
+          const value = (k) => (Array.isArray(k[key]) ? k[key].reduce((a, b) => a * b, 1) : k[key] ?? -Infinity);
           rows.sort((a, b) => {
             const x = value(a),
               y = value(b);
@@ -615,29 +861,36 @@
           return rows;
         };
 
+        const DASH = '<span class="muted">—</span>';
         const cell = (k, c, maxSeconds) => {
           const v = k[c.key];
           if (c.key === "type") return `<span class="tag" style="background:${typeColor(v)}">${esc(v)}</span>`;
-          if (c.key === "seconds") return `<i style="width:${(100 * v) / maxSeconds}%"></i><span>${ms(1e3 * v)}</span>`;
+          if (c.key === "seconds")
+            return k.status === "gone" ? DASH : `<i style="width:${(100 * v) / maxSeconds}%"></i><span>${ms(1e3 * v)}</span>`;
+          if (c.key === "other_seconds") return v === null ? DASH : ms(1e3 * v);
+          if (c.key === "delta") return k.status ? `<span class="muted">${k.status}</span>` : signed(1e3 * v);
+          if (k.status === "gone" && ["launches", "share", "mean_seconds"].includes(c.key)) return DASH;
           if (c.key === "share") return pct(v);
           if (c.key === "launches") return num(v);
           if (c.key === "mean_seconds") return num(1e6 * v);
-          if (c.key === "registers") return v ? esc(v) : '<span class="muted">—</span>';
-          if (Array.isArray(v)) return v.length ? esc(v.filter((x, i) => x > 1 || i === 0).join("×")) : '<span class="muted">—</span>';
-          if (v === undefined || v === "") return '<span class="muted">—</span>';
+          if (c.key === "registers") return v ? esc(v) : DASH;
+          if (Array.isArray(v)) return v.length ? esc(v.filter((x, i) => x > 1 || i === 0).join("×")) : DASH;
+          if (v === undefined || v === "") return DASH;
           return esc(v);
         };
 
-        const renderKernels = (d) => {
-          const kinds = ["all", ...new Set(d.kernels.map((k) => k.type))];
+        const renderKernels = (d, o) => {
+          const all = tableRows(d, o);
+          const kinds = ["all", ...new Set(all.map((k) => k.type))];
           if (!kinds.includes(state.kind)) state.kind = "all";
           $("kinds").innerHTML = kinds
             .map((k) => {
-              const n = k === "all" ? d.kernels.length : d.kernels.filter((x) => x.type === k).length;
+              const n = k === "all" ? all.length : all.filter((x) => x.type === k).length;
               return `<button type="button" data-kind="${esc(k)}" aria-pressed="${k === state.kind}">${esc(k === "all" ? "All" : k)} · ${n}</button>`;
             })
             .join("");
-          const cols = COLS(d);
+          const cols = COLS(d, o);
+          if (!cols.some((c) => c.key === state.sort)) state.sort = "seconds";
           $("head").innerHTML = cols
             .map(
               (c) =>
@@ -646,8 +899,8 @@
                 }>${esc(c.label)}</button></th>`
             )
             .join("");
-          const rows = visible(d);
-          const maxSeconds = Math.max(...d.kernels.map((k) => k.seconds), 1e-12);
+          const rows = visible(d, o);
+          const maxSeconds = Math.max(...all.map((k) => k.seconds), 1e-12);
           $("rows").innerHTML = rows
             .map(
               (k) =>
@@ -661,14 +914,24 @@
                   .join("")}</tr>`
             )
             .join("");
+          const present = all.filter((k) => k.status !== "gone");
           const shown = rows.reduce((a, k) => a + k.seconds, 0);
-          $("kernels-lede").textContent =
-            `${rows.length < d.kernels.length ? `${rows.length} of ` : ""}${d.kernels.length} kernels · ` +
+          const count = rows.filter((k) => k.status !== "gone").length;
+          let lede =
+            `${count < present.length ? `${count} of ` : ""}${present.length} kernels · ` +
             `${ms(1e3 * shown)} ms · ${pct((100 * shown) / d.totals.traced_seconds)} of the ${d.unit}`;
-          $("names-note").textContent = d.kernels.some((k) => /_jit_region_\d+_kernel$/.test(k.name))
-            ? "jit_region names are placeholders until EnzymeAD/Enzyme-JAX#4281."
+          if (o) {
+            const fresh = all.filter((k) => k.status === "new").length;
+            const gone = all.filter((k) => k.status === "gone").length;
+            lede += ` · vs ${runName(o, d)}: ${present.length - fresh} matched by name, ${fresh} new, ${gone} gone`;
+          }
+          $("kernels-lede").textContent = lede;
+          $("names-note").textContent = all.some((k) => /_jit_region_\d+_kernel$/.test(k.name))
+            ? "jit_region names are placeholders until EnzymeAD/Enzyme-JAX#4281, so they may not match across commits."
             : "";
         };
+
+        const current = () => [state.cache[state.job], state.other ? state.cache[state.other] : null];
 
         const render = async () => {
           const job = runOf(state.job);
@@ -676,8 +939,9 @@
           const o = state.other && runOf(state.other) ? await load(state.other) : null;
           renderToolbar(job);
           renderHero(job, d);
+          renderHistory(job);
           renderWhere(d, o);
-          renderKernels(d);
+          renderKernels(d, o);
         };
 
         const fail = (e) => {
@@ -685,33 +949,41 @@
           $("source").textContent = "";
         };
 
-        // The hash names a benchmark, and a run of it after an @; with no run, the latest.
+        // The hash is benchmark@commit, then ~ and the compared run; with no ~, the compared run
+        // is the run before, and with nothing after the ~, there is none.
         const fromHash = () => {
-          const key = decodeURIComponent(location.hash.slice(1));
-          const job = key && runOf(key);
-          if (job) return parseKey(key).commit ? job.key : jobKey(job.benchmark, job.run.commit);
-          const [benchmark, entry] = Object.entries(state.index.benchmarks)[0];
-          return jobKey(benchmark, entry.runs[0].commit);
+          const [mine, theirs] = decodeURIComponent(location.hash.slice(1)).split("~");
+          let job = mine && runOf(mine);
+          if (!job) {
+            const [benchmark, entry] = Object.entries(state.index.benchmarks)[0];
+            job = runOf(jobKey(benchmark, entry.runs[0].commit));
+          }
+          let other = null;
+          if (theirs === undefined) {
+            const previous = job.entry.runs[job.position + 1];
+            other = previous ? jobKey(job.benchmark, previous.commit) : null;
+          } else if (theirs) {
+            const o = runOf(theirs);
+            other = o && o.key !== job.key ? o.key : null;
+          }
+          return { job: job.key, other };
         };
-        const go = (key) => {
-          location.hash = encodeURIComponent(key);
+        const go = (job, other) => {
+          location.hash = encodeURIComponent(job) + (other === undefined ? "" : "~" + encodeURIComponent(other || ""));
         };
 
         $("job").addEventListener("change", (e) => go(jobKey(e.target.value, state.index.benchmarks[e.target.value].runs[0].commit)));
         $("run").addEventListener("change", (e) => go(jobKey(parseKey(state.job).benchmark, e.target.value)));
-        $("compare").addEventListener("change", (e) => {
-          state.other = e.target.value || null;
-          render().catch(fail);
-        });
+        $("compare").addEventListener("change", (e) => go(state.job, e.target.value));
         $("search").addEventListener("input", (e) => {
           state.query = e.target.value;
-          renderKernels(state.cache[state.job]);
+          renderKernels(...current());
         });
         $("kinds").addEventListener("click", (e) => {
           const b = e.target.closest("button[data-kind]");
           if (!b) return;
           state.kind = b.dataset.kind;
-          renderKernels(state.cache[state.job]);
+          renderKernels(...current());
         });
         $("head").addEventListener("click", (e) => {
           const b = e.target.closest("button[data-sort]");
@@ -719,24 +991,24 @@
           const key = b.dataset.sort;
           state.dir = state.sort === key && state.dir === "desc" ? "asc" : "desc";
           state.sort = key;
-          renderKernels(state.cache[state.job]);
+          renderKernels(...current());
         });
         addEventListener("hashchange", () => {
-          state.job = fromHash();
-          if (state.other === state.job) state.other = null;
+          Object.assign(state, fromHash());
           render().catch(fail);
         });
         addEventListener("claude:export", (e) => {
-          const d = state.cache[state.job];
+          const [d, o] = current();
           if (!d) return;
           e.detail.setRows(
             "#kernels",
-            visible(d).map((k) => ({
+            visible(d, o).map((k) => ({
               Kernel: k.name,
               Type: k.type,
               "XLA operation": k.operation,
-              Launches: num(k.launches),
-              ms: ms(1e3 * k.seconds),
+              Launches: k.status === "gone" ? "" : num(k.launches),
+              ms: k.status === "gone" ? "" : ms(1e3 * k.seconds),
+              ...(o ? { "ms, compared": k.other_seconds === null ? "" : ms(1e3 * k.other_seconds), "Change, ms": k.status || signed(1e3 * k.delta) } : {}),
               Share: pct(k.share),
               "Mean µs": num(1e6 * k.mean_seconds),
               Grid: (k.grid || []).join("×"),
@@ -756,10 +1028,9 @@
             if (index.schema > INDEX_SCHEMA) throw new Error(`kernels/index.json has format ${index.schema}; this page reads up to ${INDEX_SCHEMA}`);
             if (!Object.keys(index.benchmarks).length) throw new Error("No kernel breakdowns published yet.");
             state.index = index;
-            state.job = fromHash();
+            Object.assign(state, fromHash());
             const n = Object.keys(index.benchmarks).length;
-            $("source").innerHTML =
-              `${n} benchmarks · <a href="${BREEZE}/tree/main/benchmarking/kernel_profiling" rel="noopener">kernel_profiling</a>`;
+            $("source").innerHTML = `${n} benchmarks · <a href="${BREEZE}/tree/main/benchmarking/kernel_profiling" rel="noopener">kernel_profiling</a>`;
             return render();
           })
           .catch(fail);
