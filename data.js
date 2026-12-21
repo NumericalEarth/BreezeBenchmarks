@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797849566462,
+  "lastUpdate": 1797849569053,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -95753,6 +95753,56 @@ window.BENCHMARK_DATA = {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.61559796333313,
             "unit": "ms/step"
+          }
+        ]
+      }
+    ],
+    "Breeze.jl Peak Memory": [
+      {
+        "commit": {
+          "author": {
+            "email": "naydex.mc+github@gmail.com",
+            "name": "Paul Berg",
+            "username": "Pangoraw"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "060e5245c0e16297dd9bfca6633ae6748a28f113",
+          "message": "Benchmarks: record peak XLA GPU memory and chart it in its own pane (#1396)\n\n* Report peak XLA GPU memory for each timed Reactant stepping benchmark\n\n* Benchmarks: chart the peak XLA GPU memory in its own pane\n\nPublish peak_gpu_memory_bytes, which run_benchmarks.jl now records for Reactant time stepping on a\nGPU, as a \"Breeze.jl Peak Memory\" chart set next to the compile and kernel times: one figure per\nconfiguration, one panel per advection scheme, and one line per grid and mode (forward, or AD with\nits checkpointing strategy), in GiB. A backend that names how the kernels are compiled (\"reactant\nkernelad\") gets its own line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01DHpsQ7m5CCwGdPEfNDruKh\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-21T11:09:28+01:00",
+          "tree_id": "3a4c7414a7379b8f46ab54a240a2dad41fab15af",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/060e5245c0e16297dd9bfca6633ae6748a28f113"
+        },
+        "date": 1797849568534,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2490692138671875,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.314267158508301,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.9335083961486816,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.778691291809082,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
           }
         ]
       }
