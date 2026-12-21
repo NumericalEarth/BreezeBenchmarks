@@ -376,11 +376,7 @@
     <header class="hero">
       <div class="wrap">
         <h1 id="title">Kernel breakdown</h1>
-        <p id="subtitle">
-          Every GPU kernel of a profiled
-          <a href="./" rel="noopener">Breeze.jl benchmark</a>,
-          from its profiler trace.
-        </p>
+        <p id="subtitle"><a href="./" rel="noopener">Breeze.jl benchmarks</a></p>
         <div class="stats" id="stats"></div>
       </div>
     </header>
@@ -399,7 +395,6 @@
         <p class="lede" id="where-lede"></p>
         <div class="split" id="bars"></div>
         <div class="key" id="key"></div>
-        <p class="note" id="where-note"></p>
       </section>
 
       <section aria-labelledby="kernels-h">
@@ -587,15 +582,7 @@
             })
             .join("");
           if (o && o.unit !== d.unit) $("key").innerHTML += `<span>Per ${esc(d.unit)} vs per ${esc(o.unit)}</span>`;
-          const t = d.totals;
-          $("where-lede").textContent =
-            `One ${d.unit} of the GPU timeline, averaged over the ${d.evaluations} the profile covers: kernels by type, ` +
-            `device copies that don't overlap a kernel, and time with nothing running on the GPU.`;
-          $("where-note").textContent =
-            (t.copies > 0
-              ? `${num(t.copies)} device copies per ${d.unit} take ${ms(1e3 * t.copy_total_seconds)} ms in all, ${ms(1e3 * t.copy_seconds)} ms of it outside kernels. `
-              : `No device copies. `) +
-            `The traced ${d.unit} (${ms(traced(d))} ms) includes the profiler's own overhead; the benchmark measured ${ms(1e3 * d.step_seconds)} ms.`;
+          $("where-lede").textContent = `Per ${d.unit}, mean of ${d.evaluations}.`;
         };
 
         const COLS = (d) => [
@@ -676,11 +663,10 @@
             .join("");
           const shown = rows.reduce((a, k) => a + k.seconds, 0);
           $("kernels-lede").textContent =
-            `${rows.length} of ${d.kernels.length} kernels, ${ms(1e3 * shown)} ms per ${d.unit} ` +
-            `(${pct((100 * shown) / d.totals.traced_seconds)} of the traced ${d.unit}). Click a column to sort.`;
+            `${rows.length < d.kernels.length ? `${rows.length} of ` : ""}${d.kernels.length} kernels · ` +
+            `${ms(1e3 * shown)} ms · ${pct((100 * shown) / d.totals.traced_seconds)} of the ${d.unit}`;
           $("names-note").textContent = d.kernels.some((k) => /_jit_region_\d+_kernel$/.test(k.name))
-            ? "Kernel AD names its kernels <function>_jit_region_N_kernel, which doesn't say which Breeze kernel each runs. " +
-              "EnzymeAD/Enzyme-JAX#4281 names each after the kernel it runs, with _adjoint on its adjoint."
+            ? "jit_region names are placeholders until EnzymeAD/Enzyme-JAX#4281."
             : "";
         };
 
@@ -762,20 +748,18 @@
 
         fetch("kernels/index.json")
           .then((r) => {
-            if (r.status === 404) throw new Error("No kernel breakdowns have been published yet. Breeze.jl's benchmark workflow publishes them on each push to main.");
+            if (r.status === 404) throw new Error("No kernel breakdowns published yet.");
             if (!r.ok) throw new Error(`Could not load kernels/index.json: ${r.status}`);
             return r.json();
           })
           .then((index) => {
             if (index.schema > INDEX_SCHEMA) throw new Error(`kernels/index.json has format ${index.schema}; this page reads up to ${INDEX_SCHEMA}`);
-            if (!Object.keys(index.benchmarks).length) throw new Error("No kernel breakdowns have been published yet.");
+            if (!Object.keys(index.benchmarks).length) throw new Error("No kernel breakdowns published yet.");
             state.index = index;
             state.job = fromHash();
             const n = Object.keys(index.benchmarks).length;
             $("source").innerHTML =
-              `${n} profiled benchmarks, each with its latest runs. Times are per time step, or per evaluation for a tendency, ` +
-              `averaged over the profiled run. Made by <span class="mono">benchmarking/kernel_profiling</span> in ` +
-              `<a href="${BREEZE}" rel="noopener">Breeze.jl</a>.`;
+              `${n} benchmarks · <a href="${BREEZE}/tree/main/benchmarking/kernel_profiling" rel="noopener">kernel_profiling</a>`;
             return render();
           })
           .catch(fail);
