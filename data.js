@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797940733946,
+  "lastUpdate": 1797940736582,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -102649,6 +102649,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
             "value": 5.3308329582214355,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "765740+giordano@users.noreply.github.com",
+            "name": "Mosè Giordano",
+            "username": "giordano"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "38f3850914fbcfe4f1eb490d69dd02fed28eee8a",
+          "message": "Map over the prognostic and forcing tuples instead of looping (#1405)\n\n* Map over the prognostic and forcing tuples instead of looping\n\ncompute_forcings!, store_initial_state! and launch_ssp_rk3_substep! iterated\nwith `for` loops over tuples whose elements have different types. Julia does\nnot unroll those loops, so every element was boxed and every call dispatched\ndynamically, on every stage of every time step. `map` over the tuples is\nunrolled at compile time and allocates nothing. The order of the operations,\nincluding the field numbers passed to the rounding keys, is unchanged.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Remove silly comments talking about past code\n\nCo-authored-by: Mosè Giordano <765740+giordano@users.noreply.github.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T11:36:55Z",
+          "tree_id": "a26ffe0b983b891840bfd908fecf02329ccddea7",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/38f3850914fbcfe4f1eb490d69dd02fed28eee8a"
+        },
+        "date": 1797940736218,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2605478763580322,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3228530883789062,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.7599072456359863,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.6958136558532715,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.3288798332214355,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
           }
