@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797897982665,
+  "lastUpdate": 1797897985168,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -100009,6 +100009,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
             "value": 3.324517250061035,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.9335083961486816,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.778691291809082,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 16.309650659561157,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "tomaschor@gmail.com",
+            "name": "Tomás Chor",
+            "username": "tomchor"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5c8e4ca4d514cbe2b4f7c707905d7031bd144cec",
+          "message": "Keep the full slope term of terrain-following horizontal derivatives at the lowest and highest levels (#1383)\n\n* Keep the full slope term of terrain-following horizontal derivatives at the lowest and highest levels\n\nThe derivatives at constant height on a terrain-following grid average ∂ϕ/∂z over the two faces of\na cell. On the bottom and top faces that derivative reads the halos of ϕ, which copy the boundary\ncell under the default boundary conditions, so the slope term had half its weight at the lowest and\nhighest levels: with air warmer than the reference state, a spurious downslope force of about\n½ g (θ′/θ) ∂z/∂x.\n\n`interior_ℑzᵃᵃᶜ` replaces that average: unchanged in the interior, and in the lowest and highest\ncells an extrapolation from the two interior faces nearest to them. It is used by the vertically\ncentered chain-rule derivatives, their topology-aware copies of the acoustic substeps, and both\nslope-inside pressure gradients.\n\nFixes #1382.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Rename interior_ℑzᵃᵃᶜ to ℑzEᵃᵃᶜ, following the ℑxTᶠᵃᵃ convention\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>",
+          "timestamp": "2026-12-21T15:42:36-08:00",
+          "tree_id": "f73040f32cb18204733a5eb6f35d71269dfbec54",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/5c8e4ca4d514cbe2b4f7c707905d7031bd144cec"
+        },
+        "date": 1797897984790,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2490692138671875,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.319392204284668,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.318, Reactant_jll v0.0.457+0"
           },
