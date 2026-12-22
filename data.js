@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797944967963,
+  "lastUpdate": 1797944970751,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -103505,6 +103505,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
             "value": 3.3228530883789062,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.7599072456359863,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.6958136558532715,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.3288798332214355,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "29139614+renovate[bot]@users.noreply.github.com",
+            "name": "renovate[bot]",
+            "username": "renovate[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "81d628094d872dd926e0b42a11a580eb740c3857",
+          "message": "Update dependency CloudMicrophysics to 0.47, 0.48, 0.49, 0.51, 0.52, 0.53 (#1404)\n\n* Update dependency CloudMicrophysics to 0.47, 0.48, 0.49, 0.51, 0.52, 0.53\n\n* Call the CloudMicrophysics 2M self-collection rate through its version-stable wrapper\n\nCloudMicrophysics 0.53 adds the droplet number as a positional argument of\ncloud_liquid_self_collection. autoconversion_and_cloud_liquid_self_collection\nhas the same signature in every version allowed by [compat], so call it for\nboth autoconversion and self-collection.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Integrate the cloud fall speed over the bounded droplet distribution\n\nCloudMicrophysics 0.53 bounds the mean droplet mass of the SB2006 cloud\ndistribution, so pdf_cloud_parameters_mass returns the slope of a\ndistribution whose number is the bounded number, not the state number.\nThe local copy of cloud_terminal_velocity integrated that slope with the\nstate number, which inflates the mass-weighted fall speed by N / N̄ where\nthe mean droplet mass is below xc_min (by ~4e5 in trace-cloud cells of the\nbulk_microphysics_positivity bubble). The resulting sedimentation drove\ncloud liquid to -1e-17 kg m⁻³ there. Use CM2.bounded_number on 0.53, as\nupstream does, and the state number on earlier versions, which do not\nbound the mean mass.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>\nCo-authored-by: Mosè Giordano <mose@gnu.org>\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T13:46:20+01:00",
+          "tree_id": "abe84e8b9978720f991ef0159ee7c63f026a610f",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/81d628094d872dd926e0b42a11a580eb740c3857"
+        },
+        "date": 1797944970357,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.26157450675964355,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3331031799316406,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
           },
