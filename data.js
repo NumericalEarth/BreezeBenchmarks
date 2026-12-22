@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797976914281,
+  "lastUpdate": 1797976916920,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -105242,6 +105242,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NumericalEarth/Breeze.jl/commit/d7d6ed0a0766a923c9d1ba21549b7febc83fbdf9"
         },
         "date": 1797964779331,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2605478763580322,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3228530883789062,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.7599072456359863,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.6958136558532715,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.3288798332214355,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "74800123+kaiyuan-cheng@users.noreply.github.com",
+            "name": "kaiyuan-cheng",
+            "username": "kaiyuan-cheng"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ba3b688917ac95f635d24a3c679fada07df82160",
+          "message": "Select the frozen or liquid part of the bottom precipitation flux (#1381)\n\n* Select the frozen or liquid part of the bottom precipitation flux\n\n`bottom_precipitation_flux(model; phase)` returns the frozen (`:ice`) or the\nliquid (`:liquid`) part of the flux through the bottom boundary. The frozen\npart weights the bottom flux of each sedimenting condensate by the ice\nfraction its `condensate_liquid_fraction` leaves; the liquid part is the rest\nof the flux, so a scheme that moves its rain by internal means needs no\nmethod of its own.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Rewrap the bottom precipitation flux comments and lines\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Make the phase of the bottom precipitation flux a positional argument\n\nThis matches `precipitation_rate(model, phase)`.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2026-12-22T13:37:41-08:00",
+          "tree_id": "5e012fc03a2f73a5eef6085b93b66f95f3e31cbf",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/ba3b688917ac95f635d24a3c679fada07df82160"
+        },
+        "date": 1797976916357,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
