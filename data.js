@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797964776621,
+  "lastUpdate": 1797964780061,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -104379,6 +104379,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
             "value": 3.3331031799316406,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.7599072456359863,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.6958136558532715,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.3288798332214355,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d7d6ed0a0766a923c9d1ba21549b7febc83fbdf9",
+          "message": "P3: close the donor budgets, keep rime within ice, no warm dry-ice deposition, fresh splintering surface temperature (#1352)\n\n* Close the coupled P3 donor budgets with one common factor\n\nRain is credited with the shedding and complete melting of ice before the\ntotal-ice and coating budgets reduce them, so after the finite number of\nre-projections rain can still be charged for more than it holds. Melting,\ncoated ice just below freezing loses 7.5% more rain than it has over one\nsink-limiting interval with the defaults.\n\nAfter the re-projections, scale every transfer among rain, dry ice and the\nliquid coating, and their sinks to vapor, by one common factor, the largest\nthat leaves each of the four budgets non-negative. Sources drawn from vapor\nand cloud are left alone, since their own donors already limit them. Every\ntransfer is scaled on both sides, so water is still conserved, and the\nfactor is exactly one wherever the re-projections already balance.\n\nThe net loss can be far smaller than the transfers it nets, so it is\nguarded against division by zero only, rather than floored at eps(FT) as\n`sink_limiting_factor` is, which would over-limit in Float32.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Keep the P3 rime mass within the dry ice over a stage\n\nRime loses mass in proportion to the rime fraction of the state the rates\nare evaluated at. When pristine ice has grown by deposition in an earlier\nstage, that fraction is below the one of the state the stage restarts\nfrom, so melting and sublimation remove too little rime and the stage\nleaves more rime than dry ice. In a compressible column with split-explicit\nacoustic substepping, rime exceeded dry ice by 0.3-0.5% after one 2 s step,\nand stayed above it.\n\n`p3_rime_limits` now also caps the rime the stage leaves at the dry ice it\nleaves, removing the excess from the rime mass and the same fraction of the\nrime volume, so the rime density is kept. No mass is exchanged with another\nspecies.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Shut off P3 deposition onto dry ice above freezing\n\nAbove freezing the ice saturation reference is already liquid saturation,\nbut dry ice still grew by vapor deposition in air supersaturated with\nrespect to liquid, while it was melting. At 275 K, 1e-3 kg/kg of dry ice\ngained 7e-6 kg/kg/s by deposition (explicit rate) and 4e-4 kg/kg/s by the\nimplicit stage relaxation, while melting at 1e-4 kg/kg/s.\n\nCap the dry-ice growth at zero above freezing, in the coupled saturation\nadjustment and in the implicit stage relaxation, before the tiny-mass\noverride and the explicit fallback. Sublimation in subsaturated air is\nunchanged, as is everything below freezing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Refresh the P3 surface temperature with the model temperature\n\nThe surface temperature that switches off rime splintering over a warm\nsurface was gathered only before each stage's tendencies. A process-rate\ndiagnostic read after `set!`, before any time step, therefore saw a freshly\nallocated 0 K surface or the surface of a previous state, and reported\nsplintering over a surface warmed to 290 K.\n\nAdd `update_microphysical_column_auxiliaries!(microphysics, model)`, a\nno-op hook that `update_state!` calls once the temperature is computed,\nfor auxiliary fields that are not local to a grid point. P3 gathers its\ncolumn surface temperature there. The gather before the tendencies is kept.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Limit small P3 sinks exactly and reuse one sink limiter for the coupled budgets\n\nsink_limiting_factor floored the demand at eps(FT), so in Float32 a sink below\nabout 1e-7 was limited to a fraction of what is available (a 2e-8 demand on a\n1e-8 stock gave 0.084 instead of 0.5). The new net_sink_limiting_factor floored\nat floatmin instead, whose discarded ifelse branch gives NaN reverse-mode\nderivatives in Float32. Bound the denominator below by the available mass and\nsqrt(floatmin), which gives the exact factor and finite derivatives, and use\nsink_limiting_factor on the net loss of the coupled budgets instead of a\nsecond limiter.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Keep the P3 rime cap finite where nothing is capped\n\nThe removed rime fraction divided by a denominator guarded only by the same\ncondition as the ifelse that discards it, which the compiler can fold, leaving\na 0/0 derivative. Since the excess never exceeds the rime left, floor the\ndenominator at sqrt(floatmin) instead. Use stage_interval_is_known for the\nstage check.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Gather the P3 surface temperature once per update_state!\n\nupdate_state! now refreshes the surface temperature with the temperature, and\nit always precedes compute_tendencies!, so the second column gather before\neach stage's tendencies repeated the same work: one fewer launch per stage,\nand one fewer column scan on immersed grids. Call the column hook regionally,\nlike the pointwise kernel before it.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Keep P3 rime within dry ice at the rounded RK tendency write\n\nUse the stage opening and net tendencies for the rime budget. Match the dry ice tendency directly when an empty or fully rimed stage exhausts its pristine ice. Preserve separate transport and scale bulk volume with the retained fraction.\n\nAddresses AEFS-1881 and AEFS-1882.\n\n* Write the coupled P3 donor budgets in math notation\n\nName the rates, stocks and limiting factor of the coupled budgets after the\nsymbols of the P3 notation, and document how those symbols are spelled in code.\nResults are bitwise unchanged.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Give the vapor share of melting dry ice to cloud and rain\n\nDry ice does not grow by deposition above freezing, but the coupled vapor\nsolve still counted it in the total relaxation, so cloud and rain condensed\ntoo slowly. Find the dry ice growth first, with its own share in the total,\nand drop that share from the liquid growths only where the growth is\ndiscarded. Sublimation, and the dry ice relaxation coefficient that the\nimplicit stage uses, are unchanged.\n\nThis changes the explicit rates only: parcel models, process rate diagnostics\nand evaluations without an implicit stage.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Kai-Yuan Cheng <kaiyuanc332@gmail.com>\nCo-authored-by: kaiyuan-cheng <74800123+kaiyuan-cheng@users.noreply.github.com>",
+          "timestamp": "2026-12-22T13:12:01-05:00",
+          "tree_id": "b87a7ad8f96b29f2ee2b8d4ddf3a2bc101a4d19a",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/d7d6ed0a0766a923c9d1ba21549b7febc83fbdf9"
+        },
+        "date": 1797964779331,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.2605478763580322,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3228530883789062,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
           },
