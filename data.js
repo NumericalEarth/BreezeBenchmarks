@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798065537502,
+  "lastUpdate": 1798065540309,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -107893,6 +107893,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
             "value": 5.309663772583008,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ca8916bbd5e5950d26563ef814ed0bb157a110f8",
+          "message": "Energy-consistent terrain pressure-gradient slope term (supersedes #1384, includes #1383) (#1391)\n\n* Take the weight of the perturbation density at cell centres in the terrain pressure-gradient slope term\n\nThe slope term of the perturbation pressure gradient now splits\ns ∂p′/∂z = s (∂p′/∂z + g ℑz ρ′) − s g ρ′: the hydrostatic residual is\ninterpolated from z-faces (extrapolated from the interior at the lowest\nand highest cells) and the weight is taken at cell centres. Scalar\ntransport along sloping levels implies w = s u at every level, including\nmodes that alternate in z; with the weight at cell centres buoyancy\nrestrains them, which removes the grid-scale instability over slopes\nwithout a reference-profile correction.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Test a resting atmosphere over a ridge with a mismatched reference\n\nSpurious winds reach 3.4 m/s in 30 minutes on main and 0.02 m/s here.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Recover g from the reference state once per pressure-gradient evaluation\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compute the stage-entry horizontal pressure gradient once per stage on terrain grids\n\nThe substeps and the slow vertical-momentum assembly re-evaluated the frozen stage-entry pressure\ngradient at every substep and at every interpolation point. On terrain grids it is now computed once\nper stage into two face fields, at the faces of the momentum tendencies, and read from there.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Pass the stage pressure-gradient argument in the direct horizontal-step kernel test\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Name the terms of the terrain pressure gradient as in the equation\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-23T17:09:10-05:00",
+          "tree_id": "3532e1b84e68315f860e5fea321ed4dc34e98252",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/ca8916bbd5e5950d26563ef814ed0bb157a110f8"
+        },
+        "date": 1798065539895,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.24912047386169434,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3779091835021973,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.8200082778930664,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.815218687057495,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.307710647583008,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
           }
