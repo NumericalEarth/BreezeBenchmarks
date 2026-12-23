@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798052497224,
+  "lastUpdate": 1798052500485,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -107021,6 +107021,60 @@ window.BENCHMARK_DATA = {
             "value": 5.3308329582214355,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.320, Reactant_jll v0.0.460+1"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "naydex.mc+github@gmail.com",
+            "name": "Paul Berg",
+            "username": "Pangoraw"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "91858b98eebfc542798336fb7a05c4a370d6c313",
+          "message": "Benchmark with Reactant 0.2.322 and set Reactant options through compile_options (#1408)\n\n* Benchmark with Reactant 0.2.322 and set Reactant options through compile_options\n\n- Pin Reactant 0.2.322 in the benchmarking environment.\n- Record while loops into command buffers in the kernel AD time-stepping\n  benchmark, on top of XLA's default command types.\n- Pass unroll_threshold=2 through compile_options in the Reactant tests\n  instead of setting the global WHILE_UNROLL_THRESHOLD, which also changed\n  the tests that ran later on the same worker.\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>\n\n* Do not profile the kernel AD benchmark on CI\n\nXLA disables command buffers while profiling, so the trace does not show the\nprogram that is timed. The timing comes from a separate run and is unchanged.\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>\n\n* Do not profile the raised AD benchmark on CI either\n\nBoth AD cases now run the same way: timed once, without a profiled run after.\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>\n\n* Record while loops into command buffers for every AD benchmark mode\n\nThe raised and kernel AD gradients are now compiled with the same XLA options.\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Code <noreply@anthropic.com>",
+          "timestamp": "2026-12-23T19:29:18+01:00",
+          "tree_id": "aee8ff262245e2e2295ab5b7b2782ce2a9d52b26",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/91858b98eebfc542798336fb7a05c4a370d6c313"
+        },
+        "date": 1798052499896,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.24912047386169434,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3779091835021973,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.8180551528930664,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.8141703605651855,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.309663772583008,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
           }
         ]
       }
