@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798072886030,
+  "lastUpdate": 1798072889370,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -108761,6 +108761,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
             "value": 2.815218687057495,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.307710647583008,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "eliot@aeolus.earth",
+            "name": "Eliot Quon",
+            "username": "ewquon"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "90b2edfd58a4568c0415529554c0f1914330a5d2",
+          "message": "P3: include the external vapor-excess forcing in the implicit liquid update (#1392)\n\n* P3: include the external vapor-excess forcing in the implicit liquid update\n\nThe backward-Euler update relaxed the vapor excess the stage starts from and ignored the\nadiabatic forcing Aˡ, so the steady excess grew with the stage interval (#1375).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* P3: add only the forcing that the rate state does not hold yet\n\nStages 2 and 3 of AcousticRungeKutta3 restart from the step start but evaluate the rates at a\nstate that has already been cooled for part of the step. StageStart carries that elapsed time.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-23T19:20:45-05:00",
+          "tree_id": "181adfa8d34596ebb8ae9d3221ffb158e673a685",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/90b2edfd58a4568c0415529554c0f1914330a5d2"
+        },
+        "date": 1798072888955,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.25014710426330566,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3881592750549316,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 1.8180551528930664,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.8141703605651855,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
           },
