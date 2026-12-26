@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798304625800,
+  "lastUpdate": 1798304628675,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -108658,6 +108658,130 @@ window.BENCHMARK_DATA = {
           {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.58934211730957,
+            "unit": "ms/step"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6e7bdfb9d89f98028de816dc7c968f881c2af1d4",
+          "message": "Refresh tendencies in set! and add a Reactant anelastic correctness test (#1190)\n\n* Compile eager FFT pressure solves on ReactantState with @jit\n\nModel construction and set! solve for the anelastic pressure outside any trace,\nwhere Reactant's FFT plans recurse forever on concrete arrays (EnzymeAD/Reactant.jl#3259)\nand the mean removal reads a scalar from a device buffer. Compile the eager solve\nwith @jit, and add a Reactant-vs-default-architecture anelastic correctness test.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* set! refreshes tendencies so time_step! after set! does not reuse stale tendencies\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compile set! in the Reactant anelastic test; restore validation/, deleted by accident\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Restore validation/ exactly as on the base branch\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Test against Reactant main (EnzymeAD/Reactant.jl#3678): drop the eager @jit solve workaround\n\nCI experiment, not for merging as is. Point test, docs, and benchmarking at\nReactant main via [sources] so CI tests whether \"Support applying FFT plans to\nconcrete arrays\" (EnzymeAD/Reactant.jl#3678, merged, unreleased) makes the\neager `@jit` pressure solve in BreezeReactantExt unnecessary.\n\nLocally on Reactant main (0.2.307 + #3678), a 3D ReactantState anelastic\nAtmosphereModel constructs and `set!`s eagerly without the workaround, and\ntest/reactant/anelastic_correctness.jl passes.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Depend on released Reactant 0.2.308 instead of main\n\n0.2.308 is the first release containing eager FFT plans on concrete arrays\n(EnzymeAD/Reactant.jl#3678).\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\n\n* Rename MLIR dumps with characters upload-artifact rejects before uploading\n\nReactant names each MLIR dump after the compiled function. The FFT extension\ncompiles `*` for `plan * array` on concrete arrays, which the new eager anelastic\npressure solve on ReactantState exercises, so the GPU jobs produced\n`module_N_reactant_*_...mlir` and the \"Upload Reactant MLIR dumps\" step failed\neven though every test passed. Replace `* ? : < > | \"` in dump paths with `_`\nbefore the upload.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>\n\n* Cap Reactant at 0.2.322 in test env\n\nReactant 0.2.323 (Reactant_jll 0.0.462) makes test/reactant/p3_microphysics.jl\nhang on GPU CI; likely EnzymeAD/Reactant.jl#4035 (libdevice __nv_* memory\nattributes). 0.2.322 passed on main.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Correct anelastic_correctness header; note clock assumption in set! test\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Compile the Reactant anelastic test on a larger stack\n\nType inference inside Reactant's tracing overflows the default stack on Julia 1.11.\nThe other Reactant tests already compile with `@with_stack_size`.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Remove the upper bound of Reactant in the test environment\n\nThe tests run with the latest version again. With Reactant 0.2.323 the P3 test runs out of memory while it compiles,\nwhich is to be fixed in Reactant.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Paul Berg <naydex.mc+github@gmail.com>\nCo-authored-by: Gregory L. Wagner <15271942+glwagner@users.noreply.github.com>",
+          "timestamp": "2026-12-26T11:42:59-05:00",
+          "tree_id": "f23f1532eadfdddf8a3cbfd9e322629141c0cd6c",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/6e7bdfb9d89f98028de816dc7c968f881c2af1d4"
+        },
+        "date": 1798304628105,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 1.9595861434936523,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 1.3434886932373047,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 0.9393543004989624,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 0.8623689413070679,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_predictors_",
+            "value": 0.778430700302124,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 0.7676005363464355,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 0.7412552833557129,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_bottom_and_top_halo_",
+            "value": 0.23964643478393555,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_south_and_north_halo_",
+            "value": 0.2065509557723999,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__recover_full_state_",
+            "value": 0.20048916339874268,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 54.28481698036194,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 43.08780133724213,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 35.25882959365845,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 31.18014931678772,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 22.279956936836243,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 11.417895555496216,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__recover_full_state_",
+            "value": 7.962998747825623,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 7.699450850486755,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__compute_velocities_",
+            "value": 6.441041827201843,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
+            "value": 5.600708723068237,
             "unit": "ms/step"
           }
         ]
