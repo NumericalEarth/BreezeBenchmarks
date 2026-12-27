@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798406543716,
+  "lastUpdate": 1798406546937,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -110509,6 +110509,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
             "value": 3.07159423828125,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 6.018603801727295,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "978f3cf9671b0967da8220996acb3316df8defa3",
+          "message": "Give the longwave sweep of NumericalRadiation a third column scratch (#1414)\n\n* Give the longwave sweep of NumericalRadiation a third column scratch\n\nIt holds the flux that enters each layer from above, in the row of the shortwave's direct reflectance. This needs NumericalRadiation 0.3.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Allow NumericalRadiation from 0.2.2\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Compile the Reactant correctness test on a larger stack\n\nType inference inside Reactant's tracing overflows the default stack on Julia 1.11, on main too.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Gregory L. Wagner <15271942+glwagner@users.noreply.github.com>\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2026-12-27T15:58:19-05:00",
+          "tree_id": "8c55ae00a875e0b23afd98aeb51918a01fa3dcfe",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/978f3cf9671b0967da8220996acb3316df8defa3"
+        },
+        "date": 1798406546216,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.24912047386169434,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.3881592750549316,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.166247844696045,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.0715725421905518,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.322, Reactant_jll v0.0.461+0"
           },
