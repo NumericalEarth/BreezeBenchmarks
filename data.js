@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798659904646,
+  "lastUpdate": 1798659907502,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -115759,6 +115759,60 @@ window.BENCHMARK_DATA = {
           {
             "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
             "value": 6.018603801727295,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "wmoses@google.com",
+            "name": "William Moses",
+            "username": "wsmoses"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9ec0536857d423f97119127d5a715bb7a5996963",
+          "message": "Roll two-register MultirateInfinitesimalStep stages into one traced loop under Reactant (#1418)\n\n* Roll two-register MultirateInfinitesimalStep stages into one traced loop under Reactant\n\n* Compile the Reactant correctness run! with a larger stack\n\nTracing the compressible model's whole run! through Reactant recurses about\n1600 frames deep in type inference (Enzyme's interpreter wrapping Reactant's\nset_reactant_abi, with nested native inference), which overflows the 4 MiB\ndefault task stack of Julia 1.11. ParallelTestRunner's Malt workers evaluate\neach test in an @async task, so they get that default; Julia 1.12 raised it to\n8 MiB, which is why only the 1.11 GPU job fails. How deep inference goes\ndepends on what the worker has already compiled and on the dependency\nversions, so the overflow appeared without a change in Breeze, when the CI\nenvironment moved to Oceananigans 0.120.2, Reactant 0.2.324, EnzymeCore 0.8.31\nand ParallelTestRunner 2.11. Wrap the compile in @with_stack_size, like the\nother Reactant tests (and the anelastic correctness test of #1190).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Name the MIS stage weights in English by their role\n\nstage_subdiagonal_alpha -> stage_offset_weight, stage_diagonal_beta_over_d ->\nslow_tendency_weight, stage_subdiagonal_gamma_over_d -> increment_forcing_weight,\nweighted_term_product -> strong_zero_product, with comments on what each is.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T14:18:42-05:00",
+          "tree_id": "f0744fac4d6ee8b15985e1c68461bb28fc9a6c2b",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/9ec0536857d423f97119127d5a715bb7a5996963"
+        },
+        "date": 1798659906749,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.25885677337646484,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.513038396835327,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.168200969696045,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.9979701042175293,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 6.021583557128906,
             "unit": "GiB",
             "extra": "Oceananigans v0.120.2, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
           }
