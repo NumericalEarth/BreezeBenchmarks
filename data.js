@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798688931568,
+  "lastUpdate": 1798688934922,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -117478,6 +117478,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NumericalEarth/Breeze.jl/commit/76e8bad767f22a6f905626bb66f5cf7716f186b2"
         },
         "date": 1798676809468,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.25885677337646484,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.513038396835327,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.166247844696045,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.9969217777252197,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 6.018603801727295,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8c818899e5d4da33ad8c097f956a777cb7769807",
+          "message": "Store terrain perturbation pressure gradients once per face per acoustic substep (#1435)\n\nPort of #1425 (merged into the #1363 branch) onto main, without the #1363 fields.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>",
+          "timestamp": "2026-12-30T22:26:14-05:00",
+          "tree_id": "bdcee036cced3cdc1f2fe69b372839d13ba2b9c8",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/8c818899e5d4da33ad8c097f956a777cb7769807"
+        },
+        "date": 1798688934146,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
