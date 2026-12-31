@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798695768092,
+  "lastUpdate": 1798695770844,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -118352,6 +118352,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NumericalEarth/Breeze.jl/commit/8c818899e5d4da33ad8c097f956a777cb7769807"
         },
         "date": 1798688934146,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.25885677337646484,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.513038396835327,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.166247844696045,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.9969217777252197,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 6.018603801727295,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "74800123+kaiyuan-cheng@users.noreply.github.com",
+            "name": "kaiyuan-cheng",
+            "username": "kaiyuan-cheng"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9aec4eed524053c0204adf62d856576ddcbc6222",
+          "message": "Speed up P3 microphysics on GPUs (#1092)\n\n* Speed up P3 microphysics on GPUs\n\n- Skip the P3 process rates in cells with no hydrometeors that are more than\n  5% below saturation, following the reference implementation's\n  `compute_procs` test. Leftover rain or ice number keeps a cell active, and a\n  predicted supersaturation always does.\n- Guard the table-heavy process groups (melting, cloud-ice and rain-ice\n  collection, the fall speed for rime density, wet-growth capacity, shedding,\n  immersion freezing, rain and ice vapor relaxation) by the species and\n  temperature they need. Each guard is implied by the gate inside the rate it\n  skips, so the rates are unchanged.\n- Diagnose fall speeds one species at a time, only where that species is\n  present. Each speed is already gated to zero below its own mass floor.\n- Store a prepared table bracket as a linear corner offset plus per-axis steps,\n  so tables sharing a bracket no longer repeat the 64-bit index arithmetic.\n  Values are bit-identical to `TabulatedFunction` evaluation.\n- Run species borrowing and number repairs of the negative moisture correction\n  over every cell rather than per column; only vertical borrowing walks a column.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* P3: exact-math algebraic rewrites of the GPU hot path\n\nReduce instruction count of `_p3_add_tendencies_kernel!` and the fall-speed\nauxiliary path without fast-math or approximations (Float32 roundoff only):\n\n- Gate: the nucleation-subsaturation factor is FT, not Float64.\n- Reuse: T, qᵛ⁺ˡ, qᵛ⁺ⁱ are evaluated once per cell (`P3SaturationState`) for the\n  activity gate and the rates; the cloud DSD of `p3_process_properties` and the grid\n  rime state (Fᶠ, ρᶠ) are reused; the rain slope (λʳ, log₁₀λʳ, 1/λʳ) and the\n  ventilation Schmidt factor Sc^{1/3}/√ν are evaluated once (`P3CellDerivedState`)\n  instead of in the ventilation, self-collection, breakup and rain-collection rates;\n  the cloud slope is not round-tripped through the bounded number; `limit_vapor_rates`\n  evaluates one saturation exponential (Tetens coefficients selected by phase).\n- Folds: (ρ₀/ρ)^α = ρ₀^α ρ^(-α) with ρ₀^α (rain: ProcessRate, ice: IceFallSpeed) and\n  -α stored; √ correction as one power ρ^(-α/2); rain and ice fall speeds share\n  ρ^(-α); autoconversion prefactor ℂ₁ N_ref^(-ℂ₃) stored; min(a,b)/ρ in nucleation.\n- Reciprocals: stored 1/parameter for non-reservoir divisions (shed and seed drop\n  masses, max rime density, ρʷ, π ρʷ, droplet-diameter bounds, aggregation and\n  splintering ramps, nucleation timescale); shared 1/ξ, 1/ε_total, 1/cᵖᵈ, 1/(Rᵛ T²)\n  in the coupled adjustment; one 1/ρᶠ in the rime-volume budgets.\n- Rime density is evaluated only where rime forms (its own gate).\n\nReservoir drains (q / τ, compared with q by the sink limiters) and the grid ρx / ρ\nkeep their divisions: q × (1/τ) × τ can land an ulp above q and trip the eps floor of\n`sink_limiting_factor`. Derived fields are materialized at construction; public\nkeyword interfaces are unchanged.\n\nT4 PTX: tendency kernel div.rn.f32 195→122, ex2 27→16, lg2 12→4, sqrt 8→4,\nf64 4→0, instructions 7068→6631, ptxas registers 254→248. H100, 1.5 h supercell\nstate: P3 tendency kernel 2.91 → 2.21 ms per step.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Add an opt-in fast-math mode for the P3 tendency kernel\n\nPredictedParticlePropertiesMicrophysics(; fastmath = true) stores FastArithmetic() in a\nnew `arithmetic` type parameter (IEEEArithmetic() by default). The P3 tendency kernel is\nthen launched on a copy of the GPU device with its fastmath option set, so CUDA compiles\nit with approximate division, pow, exp and log and flushes Float32 subnormals. The mode\nis chosen at launch because the kernel inlines rate functions from many files, which a\nlexical @fastmath cannot reach. The device is rebuilt from its own fields, so Breeze takes\nno dependency on CUDA; CPU and other architectures are unaffected.\n\nH100, DCMIP2016 supercell with P3 at 1.5 h: P3 tendency kernel about 2.5x faster. Results\nare not roundoff-equivalent (tendencies differ by up to ~1e-3 of their maxima), so it is\noff by default.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Fix P3 test helper, stale import and method ambiguity\n\n- Thread the new `arithmetic` field through the positional constructor in the\n  process-rate test helper.\n- Drop the now-unused `adjustment_saturation_specific_humidity` import.\n- Type `p3` in the slope-carrying `rain_self_collection_rate` forwarders so they no\n  longer overlap the methods that dispatch on the warm-rain scheme (Aqua ambiguity).\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n* Match MIS microphysics to the slow stage start and duration\n\nUse the blended slow state and diagonal stage interval for implicit relaxation and sink budgets. Account for forcing already present at the rate state, including stages with decreasing abscissae. Keep the forward-Euler bound for recombined tendencies.\n\n* Use ψ for the MIS stage blend and Ξ for scalar mass-flux correction weights\n\n* Make MIS stage timing explicit and build pre-loop rates with the new step size\n\nKeep the stage index, durations and blend together. Defer the first pre-loop tendency build until the outer step size is known, so a change in Δt reaches the relaxation solve and tendency callbacks once per stage.\n\n* Update the clear-air skip tests for the stage-aware gate\n\nSaturation is evaluated at the thermodynamic density, so the test state iterates its\nvapor to the target humidity. Add assertions on the grid form of the gate: stage-start\nhydrometeors, transported hydrometeors, the stage vapor offset and the external forcing\nkeep a cell active, as do a prognostic vapor excess and subgrid condensation.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Give the times of a MultirateStage the type of its step size\n\nOn ReactantState the clock's last_Δt is a device number, and its product with a tableau\ncoefficient outside a trace is a plain number, so the stage could not be constructed.\nThe Reactant extension stores the index and blend weight of the rolled two-register loop\nas device numbers and builds the stage from a traced index.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Give the rate-state form of the P3 activity gate its own name\n\nThe five-argument state form was ambiguous with the gridless five-argument form (Aqua).\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Make each time of a MultirateStage a number of its own under Reactant\n\nA traced loop over time steps matches the traced numbers of the model before and after its\nbody by their place in it. The fast and slow intervals of a two-register stage were one\ntraced number after a step and two before it, which a nested loop of time steps rejected.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Address review: P3 naming, single-source fall-speed α, construction checks\n\n- Rename qsmall/nsmall (and ρ-weighted forms) to qᵐⁱⁿ/nᵐⁱⁿ, and the\n  minimum_mass_mixing_ratio/minimum_number_mixing_ratio fields and keywords\n  to minimum_mass_fraction/minimum_number_per_unit_mass.\n- Replace nucleation_possible_subsaturation = -0.05 by\n  nucleation_relative_humidity_threshold = 0.95 (bitwise-identical factor).\n- Rename P3SaturationState.qᵛ⁺ⁱ to ice_or_liquid_saturation_specific_humidity.\n- Remove abbreviated and mixed names (liqfrac, density_power, sc_correction,\n  sqrt_*, vapor_cap, Props, cloud_dsd, ...); drop the stored negated exponent.\n- IceFallSpeed's α has a single default source and the table path requires\n  the ProcessRate exponent; add a test.\n- Warn when fast math is requested on a device without a fastmath option.\n- Check lookup tables fit the Int32 indices of PreparedInterpolation.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Gregory L. Wagner <gregory.leclaire.wagner@gmail.com>",
+          "timestamp": "2026-12-31T00:20:35-05:00",
+          "tree_id": "7a70a326b9e029578a35cfb6bf81cdc32b4c1773",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/9aec4eed524053c0204adf62d856576ddcbc6222"
+        },
+        "date": 1798695770405,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
