@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798843687994,
+  "lastUpdate": 1798843690848,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -108827,6 +108827,282 @@ window.BENCHMARK_DATA = {
           {
             "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant kernelad/NVIDIA L4/xla",
             "value": 0.014196,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "73fc15d08ce5895d608950f1515c26a86f7f14ac",
+          "message": "Do less work in the scalar advection and sedimentation kernels of MultirateInfinitesimalStep (#1443)\n\n* Build against Oceananigans 0.120, from the branch of CliMA/Oceananigans.jl#6668\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Compute tracer mass fluxes once per face\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Register the new test in a group; benchmarks resolve Oceananigans from the same branch\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Opt-in scalar advection from mass fluxes computed once per face\n\nMultirateInfinitesimalStep(...; face_flux_scalar_advection = true) computes each scalar's advective\nmass fluxes once per face into three face fields the scalars share, and the tendency kernel\ndifferences them (FaceFluxScalarTendencies wraps whatever build the stepper would have used:\nthe whole tendency, SplitScalarTendencies or MassConsistentScalarTendencies).\n\ncompute_tracer_mass_fluxes! now covers bounds-preserving WENO: the face flux is built from the\nsingle upwind reconstruction, rescaled by the limiter of the cell it draws on, instead of both\nsides of both faces of every cell (12 reconstructions per cell -> 3). Adaptive implicit vertical\nadvection (the explicit part, through ExplicitVerticalVelocity) and MassConsistentVelocity are\nhandled as the bounded divergence handles them. Flat directions are supported.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Share the horizontal mass fluxes of the air among the scalars' face-flux kernels\n\ncompute_transport_mass_fluxes! forms ρᶠ A u and ρᶠ A v once per build of the scalar tendencies;\neach scalar's horizontal face fluxes are their products with the upwind reconstruction, so the\nflux kernel reads neither the density nor the horizontal velocities nor their metrics. The vertical\nflux still reads the scalar's own velocity (sedimentation, explicit fraction).\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Opt-in limiter updates: shared stencils, and the last stage alone\n\nMultirateInfinitesimalStep(...; shared_limiter_stencils = true) refreshes the bounds-preserving\nlimiter with both edge values of a cell reconstructed from one evaluation of the smoothness\nindicators of the stencil they share (rounding-level change of θ). limiter_stages = :last limits\nonly the last stage of a step (θ = 1 in the others); this changes the scheme and gives up the\nguarantee of the bounds.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Do not weight identically zero closure fluxes of the scalars\n\nThe scalar tendency multiplied the horizontal fluxes of a vertical closure, and the vertical flux\nof a vertically implicit one, by the interpolated density, the face area and the cell volume: zero\ntimes a value the compiler cannot drop. weighted(weight, flux) returns the zero itself, so the\nloads go with it. Non-zero fluxes are the same products as before.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Test the limiter update options\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* WIP: columnwise sedimentation kernels\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* WIP: exact activity tests for the columnwise sedimentation kernels; layout test\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* WIP: carry the explicit flux stencils in column windows\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* WIP: reconstruct only the upwind side; 128-thread blocks for the column kernels on GPU\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Document the columnwise sedimentation kernels\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Compute the divergences of the face-flux test without a kernel of its own\n\nKernelAbstractions is not a dependency of the test environment.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Sediment energy over cells by default, over columns with sedimentation_layout\n\nThe two layouts agree to rounding, not bit for bit, so the default keeps the kernels of main.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Use a grid larger than its halo in the sedimentation layout test\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Remove limiter_stages: limiting the last stage alone loses the bounds\n\nSharedStencilLimiterUpdate is the one alternative left to Oceananigans' update.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Keep the scalars' face fluxes in workspaces of the acoustic loop\n\nNo new fields over terrain, and two instead of five on other grids.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Skip the explicit vertical diffusive flux of the scalars where a vertically implicit TKE closure has none\n\nOceananigans selects between the explicit flux and zero at every face, so every cell evaluated the\nflux through both its faces to discard it. Only the cells next to the bottom and top can differ.\nBitwise the same tendency.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Make the face-flux test's noise without Random, which is not a test dependency\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Default to the faster scalar advection, limiter and sedimentation paths\n\nUnset, face_flux_scalar_advection, shared_limiter_stencils and\nsedimentation_layout take the faster path, except on ReactantState and, for\nthe face fluxes, with tendencies built before the acoustic loop. The previous\npaths stay selectable. Results change by rounding.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Use the face fluxes for the scalars built after the others too\n\nWith a coefficient set whose β is not diagonal, the advective tendency of the\nscalars without storage of their own is built after the others'. It now takes\nthe same path as theirs, so the step does not depend on which scalars have\nstorage.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Share the limiter's stencils by default on GPUs only\n\nOn a CPU core the step takes the same time either way.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Fix an unbound type parameter and two documentation links\n\nAqua flags NTuple{N, T} fields on Julia 1.11, and `sedimentation_content_tendency`\nhas no docstring to link to.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Remove an unreachable check of the column sedimentation\n\nA column loop carries every condensate that has an advection scheme as a\nWindowedCondensate, which has its own method.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Use face fluxes only for the scalars that gain from them\n\nAn upwind scheme without a limiter reconstructs one side of each face in\neither path. On grids without terrain, storing and loading its fluxes cost\na GPU more than the second reconstruction (0.42 against 0.36 ms per scalar\nat 256x256x128, 1.58 against 1.40 at 512x512x128). Without any\nbounds-preserving scheme the default allocates no storage for the fluxes.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Add the increment's forcing of the scalars in their update\n\nWith two registers the stage assembly wrote the scalars' forcing back to\nthe tendency, and the update read it from there. The update now forms the\nsum, which saves a pass over the tendency, the state and the step start.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Shorten the faster tendency paths\n\nDrop the options and let the architecture choose the path, keep the scalar\nfluxes in the momentum tendency fields, form sedimentation fluxes one face\nat a time for cells and columns alike, and leave the limiter to Oceananigans.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Sediment by cell and skip the cells where nothing falls\n\nA loop over columns leaves a GPU short of parallel work on small grids.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Skip the TKE closure's stress divergence where it is zero\n\nWith vertically implicit diffusion the closure's only explicit stress is the vertical flux of\nhorizontal momentum through the bottom and top faces; the momentum tendency kernels evaluated\nthe whole divergence in every cell to select zero.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Form no reconstruction where a scalar's limiter is zero\n\nA cell at one of its bounds has a limiter of exactly zero, and a face whose\nupwind cell has one carries that cell's own value.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Clear the scalars' fluxes from the horizontal momentum tendencies\n\nNo kernel computes a tendency on the last face of a bounded direction, and\nover terrain the vertical momentum tendency reads it. With an open side the\nflux left there entered the vertical momentum.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Skip the fluxes of cells without the scalar by cell, not by direction\n\nA test in each direction slowed the fields that are nonzero everywhere.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Leave out the limiter's reconstructions along directions far from the bounds\n\nWhere a scalar varies little against its distance to its bounds, its edge\nvalues cannot change the limiter. Vapor and TKE are like that nearly everywhere.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Compare the limiters up to rounding\n\nOn a CPU the two kernels differ by a quarter of eps in 41 cells of the terrain\ncase, none of which leaves a reconstruction out.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Evaluate the transport of potential temperature before its sources\n\nThe operands of the heating and expansion work terms were computed before\nthe advection and stayed in registers across it: 86 registers a thread on an\nH100, one more than lets three 256-thread blocks share a multiprocessor.\nSame terms and same order of the sum.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Launch the advection kernels in blocks of 128 threads along x on a GPU\n\nNeeds the workgroup keyword of launch! (Oceananigans branch glw/launch-workgroup).\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Limiter: both edge values of a cell from one evaluation of the smoothness indicators\n\nDeviations from the cell mean, approximate reciprocals rounded towards more limiting, and no\nroom for a cell at or outside a bound. The test on the variation along a direction is gone.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Explicit part of the vertical velocity as a limit on w, without exact divisions\n\nScalars and potential temperature; the implicit solve and the momentum fluxes keep Oceananigans' form.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Launch the advection kernels over an interior without wall code and a shell\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Test the interior and shell launches of the limiter and the face fluxes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Exact division in the limit on the vertical velocity, for the infinite time step before the first one\n\nAn approximate reciprocal of Inf is NaN in Float64 on a GPU, and the limit then left w whole.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Test the face fluxes with implicit faces, and the limiter by its tendency\n\nWith a limit of 0.5 no face had an implicit part, whatever the comment said.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Test the face fluxes with implicit faces\n\nWith a limit of 0.5 no face had an implicit part, whatever the comment said.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Test the face fluxes with implicit faces, and the limiter by its tendency\n\nWith a limit of 0.5 no face had an implicit part, whatever the comment said.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Leave directions out of the limiter where the scalar varies too little to matter\n\nKept from before: with the shared smoothness indicators it still saves a tenth of the limiter in a P3 state, and a\nfifth where every scalar is nonzero (H100, 750x750x94).\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Launch the scalar flux kernel in blocks of 32 x 2 x 4\n\nIt writes three fields; in the lab at 750 x 750 x 94 it took 3.35 ms per scalar in these\nblocks against 3.56 in 16 x 16 and 3.47 in 128 x 1. Whole steps at 256 x 256 x 94 not yet measured.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Leave the code for walls out of the limiter's interior launch\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Launch the sedimentation kernels in blocks of 128 x 1 (implicit) and 32 x 2 x 4 (explicit)\n\nMeasured in the sedimentation lab (job 55592, H100, P3, 750 x 750 x 94 over terrain), ms per call:\nimplicit 6.18 in 16 x 16, 4.77 in 128 x 1; explicit 5.90 in 16 x 16, 5.06 in 32 x 2 x 4, 6.08 in 128 x 1.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Compare the interior and shell launches by size, on the faces that are read\n\nKernels compiled apart differ by rounding, and the flux fields hold NaN at halo edge faces that\nno tendency reads, which come from the velocities. The limiter reconstructs within the cell, so\nits interior must be two cells wider to reach a wall.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Hold the air's mass fluxes in the predictors of the acoustic loop\n\nThe perturbation pressure gradients that held them are removed in #1438. The predictors\nexist with and without it, and every substep writes them before it reads them.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Launch the scalar flux kernel in blocks of 128 x 1 again\n\nWhole steps on an A100, flux kernel with its shell, ms: 256 x 256 x 94 flat 114.5 in 128 x 1 and\n126.3 in 32 x 2 x 4 (116.4 in 16 x 16 without the interior launch); 750 x 750 x 94 over terrain\n503.7 and 500.0. The 32 x 2 x 4 blocks gain nothing at the large size and lose at the small one.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Test the interior and shell launches of the momentum tendencies\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Specialize the sedimentation kernels on the flux function\n\nOn a CPU they allocated gigabytes per step: Julia does not specialize a method on a function that it only passes on.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Make the TKE closure's skip of zero divergences opt-in and test Reactant\n\n`skip_interior_divergence` is off by default and turned off on `ReactantState`.\nThe new Reactant test compares steps with the TKE closure and falling rain with those on the CPU.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Test that a cell just below its bound does not drift away from it\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Name the Oceananigans PRs that replace the temporary launch section\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: dkytezab <danielkytezable@gmail.com>\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T17:22:18-05:00",
+          "tree_id": "2855fcac02143c5c2eec1c70f0cdda16b80cd234",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/73fc15d08ce5895d608950f1515c26a86f7f14ac"
+        },
+        "date": 1798843690109,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/tracing",
+            "value": 52.167301,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/mlir",
+            "value": 114.178501,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2/NVIDIA L4/xla",
+            "value": 269.341168,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/tracing",
+            "value": 1.339349,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/mlir",
+            "value": 139.235197,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_8/NVIDIA L4/xla",
+            "value": 231.381044,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2 kernelad/NVIDIA L4/tracing",
+            "value": 52.912949,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2 kernelad/NVIDIA L4/mlir",
+            "value": 218.247081,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; AD; Advection: WENO5; Grid: 128x128x32/CBL binomial_2 kernelad/NVIDIA L4/xla",
+            "value": 13.455553,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 12.449836,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 2.043142,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 10.470521,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant kernelad/NVIDIA L4/tracing",
+            "value": 0.043015,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant kernelad/NVIDIA L4/mlir",
+            "value": 1.614293,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendencyAD F32 reactant kernelad/NVIDIA L4/xla",
+            "value": 0.104867,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 7.296824,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 7.602357,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 4.048913,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 0.08962,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 4.938215,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.055069,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant kernelad/NVIDIA L4/tracing",
+            "value": 0.098459,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant kernelad/NVIDIA L4/mlir",
+            "value": 6.144755,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ModelTendency F32 reactant kernelad/NVIDIA L4/xla",
+            "value": 0.040874,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/tracing",
+            "value": 8.10261,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.991017,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=true/NVIDIA L4/xla",
+            "value": 1.422614,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/tracing",
+            "value": 2.031201,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.399741,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.013836,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant kernelad/NVIDIA L4/tracing",
+            "value": 0.012832,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant kernelad/NVIDIA L4/mlir",
+            "value": 0.637038,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency F32 reactant kernelad/NVIDIA L4/xla",
+            "value": 0.012987,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/tracing",
+            "value": 0.59061,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/mlir",
+            "value": 0.932471,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=true/NVIDIA L4/xla",
+            "value": 1.66086,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/tracing",
+            "value": 0.430759,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/mlir",
+            "value": 0.651607,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant raise=false/NVIDIA L4/xla",
+            "value": 0.016853,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant kernelad/NVIDIA L4/tracing",
+            "value": 0.208916,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant kernelad/NVIDIA L4/mlir",
+            "value": 0.706063,
+            "unit": "s",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Reactant compile time; Advection: WENO5; Grid: 256x256x128/ScalarTendency BF16 reactant kernelad/NVIDIA L4/xla",
+            "value": 0.014,
             "unit": "s",
             "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
           }
