@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798795237217,
+  "lastUpdate": 1798795240081,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -121005,6 +121005,60 @@ window.BENCHMARK_DATA = {
             "value": 6.018603801727295,
             "unit": "GiB",
             "extra": "Oceananigans v0.121.0, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "29139614+renovate[bot]@users.noreply.github.com",
+            "name": "renovate[bot]",
+            "username": "renovate[bot]"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f84854ce817cb3b2baa91c90b8ef673de1f4d912",
+          "message": "Update dependency Oceananigans to v0.121.1 (#1450)\n\nCo-authored-by: renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+          "timestamp": "2027-01-01T10:05:22+01:00",
+          "tree_id": "1d69a007af1530baa893eec0a8be6a1453bf8517",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/f84854ce817cb3b2baa91c90b8ef673de1f4d912"
+        },
+        "date": 1798795239570,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.25885677337646484,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.513038396835327,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.166247844696045,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 2.9969217777252197,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 6.018603801727295,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.328, Reactant_jll v0.0.472+0"
           }
         ]
       }
