@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798830504755,
+  "lastUpdate": 1798830507617,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -123932,6 +123932,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NumericalEarth/Breeze.jl/commit/56dcc1cf17729dd603f111400ab3cd1c4536a024"
         },
         "date": 1798825404061,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.41028809547424316,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.969306230545044,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.0349833965301514,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.1411049365997314,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.83269476890564,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "439d25b3ba6bf29e1eb96f1b3483f6c61c64a690",
+          "message": "Relax one-moment cloud liquid and ice to saturation implicitly (#1452)\n\n* Add backward-Euler relaxation of liquid and ice to saturation\n\nRates of condensation and deposition over a stage of length Δt from the\nvapor excess that the stage would end with: one phase, and liquid and ice\ntogether (a 2x2 system with the responses of each excess to forming the\nother phase). Evaporation and sublimation are limited to the\nbackward-Euler decay of the condensate the stage has, and a phase that\ncannot grow only evaporates or sublimates; the pair returned solves each\nequation given the other rate within these limits. At Δt = 0 the rates\nare the explicit condensation_rate and deposition_rate.\n\nsaturation_response takes the latent heat of the phase formed as an\noptional last argument, for the cross responses.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Relax cloud liquid and ice implicitly in the one-moment non-equilibrium schemes\n\nOn the grid, where the stage interval is known, condensation/evaporation\nand deposition/sublimation of the one-moment non-equilibrium schemes are\nadvanced by backward Euler over the coming stage, liquid and ice together,\nfrom the excess of the state the stage starts from and with the adiabatic\nforcing of the local vertical velocity. Evaporation and sublimation are\ndrawn first from the cloud the stage has; the other cloud sinks are\nbudgeted against what they leave.\n\nGridless callers (parcel models) and the first evaluation, when the\ninterval is unknown, keep the explicit rates. The two-moment scheme is\nunchanged.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Test the implicit relaxation of the one-moment cloud\n\nCross responses against finite differences; the two-phase rates against\ntheir own equations within the limits over a wide set; continuity of the\nice rate where its time scale changes; on the grid: the short-step limit,\nvapor never past saturation for Δt/τ from 0.01 to 100, non-negative cloud,\nconservation of water, and a mixed-phase cell against a fine-step\nintegration and a two-channel backward-Euler model.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Document non-equilibrium cloud formation and its implicit relaxation\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Name the adjustment factor of cloud relaxation ξ, and the budget of a cell CellStageBudget\n\nΓ already names the subgrid supersaturation correlation in P3.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T13:45:51-05:00",
+          "tree_id": "b03c5fa8b66068a261a4134e4bcda64f32c261db",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/439d25b3ba6bf29e1eb96f1b3483f6c61c64a690"
+        },
+        "date": 1798830507155,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
