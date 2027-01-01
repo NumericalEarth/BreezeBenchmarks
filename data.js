@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798830501105,
+  "lastUpdate": 1798830504755,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -121964,6 +121964,280 @@ window.BENCHMARK_DATA = {
           {
             "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
             "value": 5.5868834257125854,
+            "unit": "ms/step"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "439d25b3ba6bf29e1eb96f1b3483f6c61c64a690",
+          "message": "Relax one-moment cloud liquid and ice to saturation implicitly (#1452)\n\n* Add backward-Euler relaxation of liquid and ice to saturation\n\nRates of condensation and deposition over a stage of length Δt from the\nvapor excess that the stage would end with: one phase, and liquid and ice\ntogether (a 2x2 system with the responses of each excess to forming the\nother phase). Evaporation and sublimation are limited to the\nbackward-Euler decay of the condensate the stage has, and a phase that\ncannot grow only evaporates or sublimates; the pair returned solves each\nequation given the other rate within these limits. At Δt = 0 the rates\nare the explicit condensation_rate and deposition_rate.\n\nsaturation_response takes the latent heat of the phase formed as an\noptional last argument, for the cross responses.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Relax cloud liquid and ice implicitly in the one-moment non-equilibrium schemes\n\nOn the grid, where the stage interval is known, condensation/evaporation\nand deposition/sublimation of the one-moment non-equilibrium schemes are\nadvanced by backward Euler over the coming stage, liquid and ice together,\nfrom the excess of the state the stage starts from and with the adiabatic\nforcing of the local vertical velocity. Evaporation and sublimation are\ndrawn first from the cloud the stage has; the other cloud sinks are\nbudgeted against what they leave.\n\nGridless callers (parcel models) and the first evaluation, when the\ninterval is unknown, keep the explicit rates. The two-moment scheme is\nunchanged.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Test the implicit relaxation of the one-moment cloud\n\nCross responses against finite differences; the two-phase rates against\ntheir own equations within the limits over a wide set; continuity of the\nice rate where its time scale changes; on the grid: the short-step limit,\nvapor never past saturation for Δt/τ from 0.01 to 100, non-negative cloud,\nconservation of water, and a mixed-phase cell against a fine-step\nintegration and a two-channel backward-Euler model.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Document non-equilibrium cloud formation and its implicit relaxation\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\n\n* Name the adjustment factor of cloud relaxation ξ, and the budget of a cell CellStageBudget\n\nΓ already names the subgrid supersaturation correlation in P3.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2027-01-01T13:45:51-05:00",
+          "tree_id": "b03c5fa8b66068a261a4134e4bcda64f32c261db",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/439d25b3ba6bf29e1eb96f1b3483f6c61c64a690"
+        },
+        "date": 1798830504270,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__p3_add_tendencies_kernel_",
+            "value": 15.19496738910675,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__ssp_rk3_substep_",
+            "value": 5.850285291671753,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_compute_scalar_tendency_",
+            "value": 5.7058185338974,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__compute_auxiliary_thermodynamic_variables_",
+            "value": 3.6529898643493652,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 3.363579511642456,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__add_sedimentation_tendency_",
+            "value": 3.0778199434280396,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_compute_z_momentum_tendency_",
+            "value": 1.3081282377243042,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_compute_potential_temperature_tendency_",
+            "value": 1.261785626411438,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__fill_periodic_south_and_north_halo_",
+            "value": 1.1988580226898193,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Flat; Dynamics: anelastic; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__pressure_correct_momentum_",
+            "value": 0.8441805839538574,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 53.63428592681885,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 49.66568946838379,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 46.16117477416992,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 34.370437264442444,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 29.351502656936646,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__solve_tridiagonal_columns_in_place_z_",
+            "value": 22.113874554634094,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__store_y_perturbation_pressure_gradients_",
+            "value": 19.525498151779175,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/_Z35gpu__compute_fused_bulk_tendencies_16CompilerMetadata...",
+            "value": 15.545055270195007,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__store_x_perturbation_pressure_gradients_",
+            "value": 14.633774757385254,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: 1M_MixedNonEquilibrium [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__add_scaled_density_",
+            "value": 13.0501389503479,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 53.84092032909393,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 49.57963526248932,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 46.16844654083252,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 34.04632210731506,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__p3_add_tendencies_kernel_",
+            "value": 31.931906938552856,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__solve_tridiagonal_columns_in_place_z_",
+            "value": 30.491992831230164,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 30.03072738647461,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__store_y_perturbation_pressure_gradients_",
+            "value": 20.062491297721863,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu_add_scalar_tendency_",
+            "value": 19.469738006591797,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; Terrain; Dynamics: compressible_splitexplicit; Microphysics: P3 [Float32]/Grid: 128x128x128/NVIDIA L4/gpu__store_x_perturbation_pressure_gradients_",
+            "value": 14.242559671401978,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 1.9784778356552124,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 1.3466984033584595,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 0.9623199701309204,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 0.868263840675354,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_predictors_",
+            "value": 0.7927089929580688,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 0.7668584585189819,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 0.7508218288421631,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_bottom_and_top_halo_",
+            "value": 0.24173855781555176,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu__fill_south_and_north_halo_",
+            "value": 0.21130144596099854,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 128x128x32/NVIDIA L4/gpu_compute_x_momentum_tendency_",
+            "value": 0.20470917224884033,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__post_solve_recovery_",
+            "value": 54.295843839645386,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__damped_explicit_horizontal_step_",
+            "value": 43.17523241043091,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_predictors_",
+            "value": 35.28493642807007,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__build_vertical_rhs_",
+            "value": 31.169116497039795,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu_solve_batched_tridiagonal_system_kernel_",
+            "value": 22.27751612663269,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__initialize_stage_perturbations_",
+            "value": 11.426854133605957,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__recover_full_state_",
+            "value": 7.969734072685242,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__fill_periodic_west_and_east_halo_",
+            "value": 7.789361476898193,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__compute_velocities_",
+            "value": 6.463554501533508,
+            "unit": "ms/step"
+          },
+          {
+            "name": "Kernel time; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Grid: 256x256x128/NVIDIA L4/gpu__finalize_time_averaged_velocity_",
+            "value": 5.592995882034302,
             "unit": "ms/step"
           }
         ]
