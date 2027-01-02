@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798909202805,
+  "lastUpdate": 1798909205891,
   "repoUrl": "https://github.com/NumericalEarth/Breeze.jl",
   "entries": {
     "Breeze.jl Benchmarks": [
@@ -128100,6 +128100,60 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/NumericalEarth/Breeze.jl/commit/452cc511589bf958547ddd704f8b71015d680669"
         },
         "date": 1798903810800,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 forward",
+            "value": 0.41028809547424316,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/256x256x128 forward",
+            "value": 3.969306230545044,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2",
+            "value": 2.0403544902801514,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_8",
+            "value": 3.1429359912872314,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          },
+          {
+            "name": "Peak XLA GPU memory; CBL; Dynamics: compressible_splitexplicit; Microphysics: nothing [Float32]/Advection: WENO5/NVIDIA L4/128x128x32 AD binomial_2 kernelad",
+            "value": 5.83269476890564,
+            "unit": "GiB",
+            "extra": "Oceananigans v0.121.1, CUDA v6.2.2, GPUCompiler v1.23.0, Reactant v0.2.331, Reactant_jll v0.0.475+0"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "gregory.leclaire.wagner@gmail.com",
+            "name": "Gregory L. Wagner",
+            "username": "glwagner"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5772ba99bc6ff1a24aa862d7293351c8c06263e2",
+          "message": "Set version to 0.17.0 (#1461)\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+          "timestamp": "2027-01-02T11:33:09-05:00",
+          "tree_id": "d66e93c0804a032af49b5c2f06dc7642d66dcc11",
+          "url": "https://github.com/NumericalEarth/Breeze.jl/commit/5772ba99bc6ff1a24aa862d7293351c8c06263e2"
+        },
+        "date": 1798909205266,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
